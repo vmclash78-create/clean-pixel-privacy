@@ -342,3 +342,58 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
   .site-header, main, footer { margin-left: 16px; margin-right: 16px; }
   .brand { font-size: 18px; }
 }
+
+
+/* Mobile/tablet layout guard: never keep the upload and privacy panels side by side
+   when the available content width is too narrow. */
+@media (max-width: 1050px) {
+  .app-shell {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  main {
+    min-width: 0;
+  }
+  .workspace {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .workspace > .tool-card,
+  .workspace > .privacy-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .privacy-card {
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 560px) {
+  .workspace {
+    gap: 14px;
+  }
+  .privacy-card {
+    padding: 20px 17px;
+  }
+  .privacy-card h2 {
+    font-size: clamp(25px, 7vw, 31px);
+    overflow-wrap: anywhere;
+  }
+  .privacy-card > p {
+    overflow-wrap: anywhere;
+  }
+  .privacy-items > div {
+    min-width: 0;
+  }
+  .privacy-items > div > span {
+    min-width: 0;
+  }
+  .removed-mark,
+  .preserved-mark {
+    flex: 0 0 auto;
+  }
+}
