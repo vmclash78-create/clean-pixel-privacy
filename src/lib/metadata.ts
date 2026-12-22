@@ -36,7 +36,7 @@ export function inspectImage(bytes: Uint8Array, size = bytes.byteLength): ImageI
       : result.format === 'png'
         ? readPngDimensions(bytes)
         : null;
-    return { metadata, result, dimensions, provenance: false };
+    return { metadata, result, dimensions, provenance };
   } catch (error) {
     if (error instanceof UnsupportedFormatError) throw new Error('Formato não suportado. Escolha uma imagem JPG, PNG ou WebP.');
     if (error instanceof CorruptFileError) throw new Error('Não foi possível ler esta imagem. O arquivo pode estar danificado.');
