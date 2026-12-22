@@ -10,6 +10,18 @@ export type ImageInspection = {
   provenance: boolean;
 };
 
+function validateImageSignature(bytes: Uint8Array) {
+  const starts = (signature: number[]) => signature.every((value, index) => bytes[index] === value);
+  const isJpeg = starts([0xff, 0xd8, 0xff]);
+  const isPng = starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const isWebp = bytes.length >= 12
+    && starts([0x52, 0x49, 0x46, 0x46])
+    && String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP';
+  if (!isJpeg && !isPng && !isWebp) {
+    throw new Error('Arquivo inválido ou formato não suportado. Use uma imagem JPG, PNG ou WebP válida.');
+  }
+}
+
 export function inspectImage(bytes: Uint8Array, size = bytes.byteLength): ImageInspection {
   if (size > MAX_FILE_SIZE) throw new Error('Esta imagem ultrapassa o limite de 50 MB.');
   try {
