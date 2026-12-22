@@ -524,3 +524,66 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
 .dark .footer-brand .brand-dot {
   color: #8eabff;
 }
+
+
+/* Automatic appearance: follow the operating system, with no theme toggle. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #11151c;
+    --foreground: #edf1f7;
+    --card: #191f29;
+    --primary: #6f91f5;
+    --primary-foreground: #0d1424;
+    --secondary: #202734;
+    --muted-foreground: #a0aaba;
+    --accent: #293650;
+    --border: #303a49;
+    --mint-surface: #1b2639;
+    --mint-dark: #91adff;
+    --lime: #30466f;
+    --destructive: #ff827b;
+    --shadow: rgb(0 0 0 / .24);
+  }
+
+  body { background: var(--background); color: var(--foreground); }
+  .brand-symbol, .step-number, .security-mark {
+    background: #202d49;
+    color: #a8bdff;
+  }
+  .site-header, .site-footer, .how-section, .trust-strip,
+  .security-section, .footer-bottom {
+    border-color: #303a49;
+  }
+  .header-status, .local-tag, .step-number {
+    background: #202734;
+    color: #c0cbe0;
+  }
+  .dropzone { background-color: #151b24; border-color: #526078; }
+  .front-image, .back-image, .file-types span, .privacy-icon {
+    background: #202734;
+    border-color: #354154;
+    color: #a8bdff;
+  }
+  .privacy-card {
+    background: #1b2639;
+    border-color: #35445f;
+  }
+  .privacy-items > div { border-color: #354154; }
+  .security-grid { border-color: #303a49; }
+  .security-mark { background: #202d49; color: #a8bdff; }
+  .footer-about > p, .footer-signoff > p { color: #a6afbf; }
+  .footer-company, .footer-heading, .footer-bottom { color: #8994a8; }
+  .footer-company strong, .footer-backtop, .footer-column a:hover {
+    color: #a8bdff;
+  }
+  .footer-column a, .footer-column > span:not(.footer-heading) {
+    color: #c0c8d6;
+  }
+  .footer-signoff { border-top-color: #303a49; }
+  .footer-bottom i { background: #91adff; }
+  .footer-brand .brand-symbol { background: #202d49; color: #a8bdff; }
+  .footer-brand .brand-dot { color: #a8bdff; }
+  .button-primary { background: #416bdc; border-color: #416bdc; color: #fff; }
+  .button-primary:hover:not(:disabled) { background: #527ce9; border-color: #527ce9; }
+}
