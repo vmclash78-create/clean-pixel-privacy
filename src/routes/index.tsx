@@ -65,6 +65,128 @@ export const Route = createFileRoute('/')({
 });
 
 type ImageEntry = { id: string; file: File; preview: string; metadata: RemovedSegment[]; result: StripResult | null; dimensions: string; error: string; cleaned: boolean; provenance: boolean };
+
+type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp';
+
+function ImageEditor() {
+  const [file, setFile] = useState<File | null>(null);
+  const [source, setSource] = useState('');
+  const [width, setWidth] = useState(1200);
+  const [height, setHeight] = useState(1200);
+  const [rotation, setRotation] = useState(0);
+  const [flip, setFlip] = useState(false);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const [saturation, setSaturation] = useState(100);
+  const [blur, setBlur] = useState(0);
+  const [watermark, setWatermark] = useState('');
+  const [format, setFormat] = useState<ExportFormat>('image/png');
+  const [quality, setQuality] = useState(88);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!source || !canvasRef.current) return;
+    let cancelled = false;
+    const image = new Image();
+    image.onload = () => {
+      if (cancelled || !canvasRef.current) return;
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const targetWidth = Math.max(1, Math.min(6000, Math.round(width || image.naturalWidth)));
+      const targetHeight = Math.max(1, Math.min(6000, Math.round(height || image.naturalHeight)));
+      const quarterTurn = Math.abs(rotation % 180) === 90;
+      canvas.width = quarterTurn ? targetHeight : targetWidth;
+      canvas.height = quarterTurn ? targetWidth : targetHeight;
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      ctx.scale(flip ? -1 : 1, 1);
+      ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) blur(${blur}px)`;
+      ctx.drawImage(image, -targetWidth / 2, -targetHeight / 2, targetWidth, targetHeight);
+      ctx.filter = 'none';
+      if (watermark.trim()) {
+        const size = Math.max(16, Math.round(Math.min(targetWidth, targetHeight) * .035));
+        ctx.font = `600 ${size}px sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = 'rgba(255,255,255,.82)';
+        ctx.shadowColor = 'rgba(0,0,0,.65)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(watermark.trim().slice(0, 80), targetWidth / 2 - size, targetHeight / 2 - size);
+      }
+      ctx.restore();
+    };
+    image.onerror = () => setMessage('Não foi possível abrir esta imagem.');
+    image.src = source;
+    return () => { cancelled = true; image.onload = null; image.onerror = null; };
+  }, [source, width, height, rotation, flip, brightness, contrast, saturation, blur, watermark]);
+
+  function choose(file?: File) {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setMessage('Escolha uma imagem JPG, PNG ou WebP.');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setMessage('O editor aceita imagens de até 25 MB.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setSource(previous => { if (previous) URL.revokeObjectURL(previous); return url; });
+    setFile(file);
+    setMessage('');
+    const image = new Image();
+    image.onload = () => { setWidth(image.naturalWidth); setHeight(image.naturalHeight); URL.revokeObjectURL(image.src); };
+    image.src = url;
+    setRotation(0); setFlip(false); setBrightness(100); setContrast(100); setSaturation(100); setBlur(0); setWatermark('');
+  }
+
+  async function exportImage() {
+    const canvas = canvasRef.current;
+    if (!canvas || !file || busy) return;
+    setBusy(true); setMessage('');
+    try {
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Falha ao exportar a imagem.')), format, format === 'image/png' ? undefined : quality / 100));
+      const extension = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+      const base = file.name.replace(/\.[^.]+$/, '') || 'imagem';
+      await deliverFile(blob, `${base}-editada.${extension}`);
+      setMessage('Exportação preparada. O original continua intacto.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Não foi possível exportar.');
+    } finally { setBusy(false); }
+  }
+
+  function reset() {
+    setRotation(0); setFlip(false); setBrightness(100); setContrast(100); setSaturation(100); setBlur(0); setWatermark('');
+    if (file) { const image = new Image(); image.onload = () => { setWidth(image.naturalWidth); setHeight(image.naturalHeight); }; image.src = source; }
+  }
+
+  return <div className="editor-card">
+    <input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { choose(event.target.files?.[0]); event.target.value = ''; }}/>
+    {!file ? <button className="editor-empty" onClick={() => inputRef.current?.click()}><ImagePlus size={25}/><strong>Escolher imagem para editar</strong><span>JPG, PNG ou WebP · até 25 MB</span></button> : <div className="editor-layout">
+      <div className="editor-preview"><canvas ref={canvasRef} aria-label="Prévia da imagem editada"/><span>PRÉVIA LOCAL</span></div>
+      <div className="editor-controls">
+        <div className="editor-control-head"><strong>{file.name}</strong><button className="enhance-secondary" onClick={() => inputRef.current?.click()}>Trocar imagem</button></div>
+        <div className="editor-dimensions"><label>Largura (px)<input type="number" min="1" max="6000" value={width} onChange={event => setWidth(Number(event.target.value))}/></label><label>Altura (px)<input type="number" min="1" max="6000" value={height} onChange={event => setHeight(Number(event.target.value))}/></label></div>
+        <div className="editor-buttons"><button className="enhance-secondary" onClick={() => setRotation(value => (value + 270) % 360)}>Girar à esquerda</button><button className="enhance-secondary" onClick={() => setRotation(value => (value + 90) % 360)}>Girar à direita</button><button className="enhance-secondary" onClick={() => setFlip(value => !value)}>Espelhar</button></div>
+        <label className="editor-slider">Brilho <span>{brightness}%</span><input type="range" min="40" max="180" value={brightness} onChange={event => setBrightness(Number(event.target.value))}/></label>
+        <label className="editor-slider">Contraste <span>{contrast}%</span><input type="range" min="40" max="180" value={contrast} onChange={event => setContrast(Number(event.target.value))}/></label>
+        <label className="editor-slider">Saturação <span>{saturation}%</span><input type="range" min="0" max="200" value={saturation} onChange={event => setSaturation(Number(event.target.value))}/></label>
+        <label className="editor-slider">Desfoque <span>{blur}px</span><input type="range" min="0" max="12" value={blur} onChange={event => setBlur(Number(event.target.value))}/></label>
+        <label className="editor-watermark">Marca d'água em texto<input value={watermark} maxLength={80} placeholder="Ex.: @sua marca" onChange={event => setWatermark(event.target.value)}/></label>
+        <div className="editor-export"><label>Formato<select value={format} onChange={event => setFormat(event.target.value as ExportFormat)}><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label><label>Qualidade <span>{quality}%</span><input type="range" min="40" max="100" value={quality} onChange={event => setQuality(Number(event.target.value))}/></label></div>
+        <div className="editor-buttons"><button className="enhance-secondary" onClick={reset}>Redefinir ajustes</button><button className="button-primary" disabled={busy} onClick={() => void exportImage()}>{busy ? 'Exportando...' : 'Exportar imagem' } <ArrowDownToLine size={15}/></button></div>
+      </div>
+    </div>}
+    {message && <p className="editor-message" role="status">{message}</p>}
+    <p className="editor-footnote"><LockKeyhole size={14}/> O editor usa Canvas API do navegador. A exportação gera um novo arquivo e não modifica o original.</p>
+  </div>;
+}
+
 function Index() {
   const [entries, setEntries] = useState<ImageEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -245,6 +367,15 @@ function Index() {
         <aside className="privacy-card"><div className="privacy-top"><span className="privacy-icon"><ShieldCheck size={26}/></span><span className="tiny-label">PRIVACIDADE POR PADRÃO</span></div><h2>A foto é sua.<br/>Os dados também.</h2><p>Uma imagem pode revelar onde você esteve, quando foi tirada e até qual dispositivo usou.</p><div className="privacy-items"><div><MapPin size={18}/><span><strong>Localização GPS</strong><small>Coordenadas e lugares</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><FileImage size={18}/><span><strong>Dados EXIF</strong><small>Câmera, data e dispositivo</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><Layers size={18}/><span><strong>XMP e IPTC</strong><small>Autoria e informações incorporadas</small></span><span className="removed-mark">Quando compatíveis</span></div><div><ShieldCheck size={18}/><span><strong>Credenciais C2PA</strong><small>Registros de procedência incorporados</small></span><span className="removed-mark">Removíveis</span></div></div><div className="preserved"><CheckCheck size={18}/><span><strong>Qualidade original preservada</strong><small>Sem recompactar. Sem alterar os pixels.</small></span></div><button onClick={() => setPrivacy(true)} className="text-link">Entenda como protegemos seus arquivos <ArrowRight size={14}/></button></aside>
       </section>
 
+
+      <section className="editor-section" id="editor" aria-labelledby="editor-title">
+        <div className="editor-heading">
+          <div><span className="step-label">02 / ESTÚDIO DE IMAGEM</span><h2 id="editor-title">Edite sem sair do navegador.</h2><p>Redimensione, ajuste, gire e exporte sua imagem. O arquivo original não é alterado.</p></div>
+          <span className="local-tag"><LockKeyhole size={12}/> Processamento local</span>
+        </div>
+        <ImageEditor />
+      </section>
+
       <div className="trust-strip"><span><LockKeyhole size={17}/> Seus arquivos não são armazenados</span><span><Code2 size={17}/> Tecnologia de código aberto</span><span><ShieldCheck size={17}/> Feito para sua privacidade</span></div>
       <section className="security-section" id="seguranca" aria-labelledby="security-title">
         <div className="security-heading"><span className="security-mark"><ShieldCheck size={25}/></span><div><span className="step-label">CAMADA DE PROTEÇÃO</span><h2 id="security-title">Segurança desde a primeira imagem.</h2><p>Controles aplicados para reduzir riscos durante o processamento.</p></div></div>
@@ -252,7 +383,7 @@ function Index() {
           <article><LockKeyhole size={19}/><h3>Processamento local</h3><p>As imagens são analisadas no navegador, sem upload para a aplicação.</p><span className="security-state"><Check size={13}/> Ativo</span></article>
           <article><ShieldCheck size={19}/><h3>Validação do arquivo</h3><p>Assinatura real do formato verificada antes da análise; extensão não é suficiente.</p><span className="security-state"><Check size={13}/> Ativo</span></article>
           <article><Layers size={19}/><h3>Limites de processamento</h3><p>Até 50 MB por imagem e 20 arquivos por lote para conter consumo excessivo.</p><span className="security-state"><Check size={13}/> Ativo</span></article>
-          <article><Fingerprint size={19}/><h3>Proteção da origem</h3><p>Arquivos com credenciais C2PA detectadas são preservados sem modificação.</p><span className="security-state"><Check size={13}/> Ativo</span></article>
+          <article><Fingerprint size={19}/><h3>Proteção da origem</h3><p>Credenciais C2PA compatíveis são identificadas e removidas da cópia limpa.</p><span className="security-state"><Check size={13}/> Ativo</span></article>
         </div>
         <p className="security-disclaimer">A ferramenta não é um antivírus e não garante que uma imagem seja segura para qualquer sistema. Não abra arquivos desconhecidos fora de ambientes confiáveis.</p>
       </section>
