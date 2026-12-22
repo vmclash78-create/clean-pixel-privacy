@@ -66,7 +66,7 @@ describe('local metadata cleaning', () => {
     expect(hasMetadata(result.cleaned)).toBe(false);
   });
   it('rejects unsupported formats even when the extension claims PNG', () => {
-    expect(() => inspectImage(ascii('GIF89a'))).toThrow('Formato não suportado');
+    expect(() => inspectImage(ascii('GIF89a'))).toThrow('formato não suportado');
   });
   it('rejects a file whose bytes do not match a supported image signature', () => {
     const fakePng = concat(ascii('NOTPNG!!'), new Uint8Array(24));
