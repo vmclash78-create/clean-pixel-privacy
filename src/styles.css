@@ -191,3 +191,18 @@ footer { margin: 0 64px; padding: 26px 0 30px; border-top: 1px solid var(--borde
 @media (prefers-reduced-motion: reduce) {
   .dropzone, .button-primary, .faq-list button svg { transition: none; }
 }
+
+.security-section { margin: 72px 0 20px; padding: 34px; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(135deg, oklch(.97 .025 255), var(--card)); }
+.security-heading { display: flex; align-items: flex-start; gap: 15px; margin-bottom: 25px; }
+.security-mark { width: 48px; height: 48px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 13px; color: var(--primary); background: oklch(.91 .055 252); }
+.security-heading h2 { margin: 5px 0 6px; font-size: clamp(23px,3vw,32px); letter-spacing: -1px; }
+.security-heading p, .security-disclaimer { color: var(--muted-foreground); font-size: 12px; line-height: 1.7; }
+.security-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.security-grid article { min-width: 0; padding: 19px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.security-grid article>svg { color: var(--primary); }
+.security-grid h3 { margin: 13px 0 7px; font-size: 14px; }
+.security-grid article p { min-height: 58px; color: var(--muted-foreground); font-size: 11px; line-height: 1.65; }
+.security-state { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; color: var(--mint-dark); font-size: 10px; font-weight: 700; }
+.security-disclaimer { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border); }
+@media (max-width: 900px) { .security-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) { .security-section { margin-top: 48px; padding: 20px; } .security-heading { gap: 10px; } .security-mark { width: 40px; height: 40px; } .security-grid { grid-template-columns: 1fr; } .security-grid article p { min-height: 0; } }
