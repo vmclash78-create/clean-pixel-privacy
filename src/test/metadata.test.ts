@@ -34,7 +34,7 @@ describe('local metadata cleaning', () => {
     expect(original).toEqual(copy);
     expect(resultBlob(result!).type).toBe('image/jpeg');
   });
-  it('preserves a PNG containing C2PA provenance byte-for-byte', () => {
+  it('removes C2PA credentials from a PNG while preserving the original bytes', () => {
     const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
     const header = new Uint8Array(13); const view = new DataView(header.buffer); view.setUint32(0, 80); view.setUint32(4, 60); header[8] = 8; header[9] = 2;
     const ihdr = pngChunk('IHDR', header); const pixels = pngChunk('IDAT', new Uint8Array([3,1,4,1,5])); const end = pngChunk('IEND', new Uint8Array());
@@ -42,8 +42,10 @@ describe('local metadata cleaning', () => {
     const copy = original.slice();
     const inspected = inspectImage(original);
     expect(inspected.provenance).toBe(true);
-    expect(inspected.result).toBeNull();
+    expect(inspected.result).not.toBeNull();
     expect(inspected.metadata.some(segment => /caBX/i.test(segment.kind))).toBe(true);
+    expect(inspected.result!.removed.some(segment => /caBX/i.test(segment.kind))).toBe(true);
+    expect(hasMetadata(inspected.result!.cleaned)).toBe(false);
     expect(original).toEqual(copy);
   });
   it('removes ordinary PNG text metadata when no provenance credentials are present', () => {
