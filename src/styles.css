@@ -530,60 +530,86 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: #11151c;
-    --foreground: #edf1f7;
-    --card: #191f29;
-    --primary: #6f91f5;
-    --primary-foreground: #0d1424;
-    --secondary: #202734;
-    --muted-foreground: #a0aaba;
-    --accent: #293650;
-    --border: #303a49;
-    --mint-surface: #1b2639;
+    --background: #17191d;
+    --foreground: #f1f3f6;
+    --card: #202329;
+    --primary: #7898f5;
+    --primary-foreground: #101827;
+    --secondary: #292d34;
+    --muted-foreground: #b0b7c2;
+    --accent: #303b52;
+    --border: #3a404a;
+    --mint-surface: #252b35;
     --mint-dark: #91adff;
-    --lime: #30466f;
-    --destructive: #ff827b;
-    --shadow: rgb(0 0 0 / .24);
+    --lime: #34425e;
+    --destructive: #ff8982;
+    --shadow: rgb(0 0 0 / .2);
   }
 
   body { background: var(--background); color: var(--foreground); }
-  .brand-symbol, .step-number, .security-mark {
-    background: #202d49;
-    color: #a8bdff;
-  }
+
   .site-header, .site-footer, .how-section, .trust-strip,
-  .security-section, .footer-bottom {
-    border-color: #303a49;
+  .security-section, .footer-bottom { border-color: #373d47; }
+
+  .brand-symbol, .step-number, .security-mark {
+    background: #2b3548;
+    color: #a9beff;
   }
-  .header-status, .local-tag, .step-number {
-    background: #202734;
-    color: #c0cbe0;
+  .brand-dot, .footer-brand .brand-dot { color: #9ab3ff; }
+
+  .header-status, .local-tag {
+    background: #292e37;
+    border-color: #414957;
+    color: #c6cfdd;
   }
-  .dropzone { background-color: #151b24; border-color: #526078; }
+
+  .dropzone {
+    background-color: #1d2026;
+    border-color: #697487;
+    background-image: radial-gradient(#3b414c .7px, transparent .7px);
+  }
+  .dropzone.is-dragging { background-color: #252e3e; }
   .front-image, .back-image, .file-types span, .privacy-icon {
-    background: #202734;
-    border-color: #354154;
-    color: #a8bdff;
+    background: #2a303a;
+    border-color: #454d5a;
+    color: #a9beff;
   }
+  .mini-plus { background: #354565; border-color: #1d2026; color: #e3eaff; }
+
   .privacy-card {
-    background: #1b2639;
-    border-color: #35445f;
+    background: #252b35;
+    border-color: #414957;
   }
-  .privacy-items > div { border-color: #354154; }
-  .security-grid { border-color: #303a49; }
-  .security-mark { background: #202d49; color: #a8bdff; }
-  .footer-about > p, .footer-signoff > p { color: #a6afbf; }
-  .footer-company, .footer-heading, .footer-bottom { color: #8994a8; }
-  .footer-company strong, .footer-backtop, .footer-column a:hover {
-    color: #a8bdff;
-  }
-  .footer-column a, .footer-column > span:not(.footer-heading) {
-    color: #c0c8d6;
-  }
-  .footer-signoff { border-top-color: #303a49; }
+  .privacy-card h2 { color: #f4f5f7; }
+  .privacy-card > p,
+  .privacy-items small,
+  .preserved small { color: #b8c0cc; }
+  .privacy-items > div { border-color: #414752; }
+  .removed-mark, .preserved-mark { color: #a9beff; }
+
+  .security-section { background: transparent; }
+  .security-grid { border-color: #373d47; }
+  .security-grid article + article { border-color: #373d47; }
+  .security-heading p, .security-disclaimer { color: #b0b7c2; }
+
+  .footer-about > p, .footer-signoff > p { color: #b8c0cc; }
+  .footer-company, .footer-heading, .footer-bottom { color: #a6afbd; }
+  .footer-company strong, .footer-backtop, .footer-column a:hover { color: #a9beff; }
+  .footer-column a, .footer-column > span:not(.footer-heading) { color: #d0d5de; }
+  .footer-signoff { border-top-color: #373d47; }
   .footer-bottom i { background: #91adff; }
-  .footer-brand .brand-symbol { background: #202d49; color: #a8bdff; }
-  .footer-brand .brand-dot { color: #a8bdff; }
-  .button-primary { background: #416bdc; border-color: #416bdc; color: #fff; }
-  .button-primary:hover:not(:disabled) { background: #527ce9; border-color: #527ce9; }
+
+  .button-primary {
+    background: #5479e8;
+    border-color: #5479e8;
+    color: #fff;
+  }
+  .button-primary:hover:not(:disabled) {
+    background: #6689f2;
+    border-color: #6689f2;
+  }
+  .text-link, .security-state { color: #a9beff; }
+  .faq-list button { color: var(--foreground); }
+  .faq-list button:hover { color: #b4c6ff; }
+  ::selection { background: #405b94; color: #fff; }
 }
