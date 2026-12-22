@@ -7,52 +7,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cleanFilename, deliverFile, formatSize, inspectImage, MAX_BATCH_FILES, MAX_FILE_SIZE, resultBlob } from '@/lib/metadata';
 
-type UpscalerRuntime = {
-  upscale: (input: string, options?: { patchSize?: number; padding?: number }) => Promise<string>;
-};
-declare global {
-  interface Window {
-    tf?: { ready: () => Promise<void> };
-    Upscaler?: new (options?: { model?: unknown }) => UpscalerRuntime;
-    DefaultUpscalerJSModel?: unknown;
-  }
-}
-const UPSCALER_SCRIPTS = [
-  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
-  'https://cdn.jsdelivr.net/npm/@upscalerjs/default-model@latest/dist/umd/index.min.js',
-  'https://cdn.jsdelivr.net/npm/upscaler@latest/dist/browser/umd/upscaler.min.js',
-];
-function loadExternalScript(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[data-upscaler-src="${src}"]`);
-    if (existing?.dataset.loaded === 'true') { resolve(); return; }
-    if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('Não foi possível carregar o mecanismo de melhoria.')), { once: true });
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = src;
-    script.async = true;
-    script.dataset.upscalerSrc = src;
-    script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
-    script.onerror = () => { script.remove(); reject(new Error('Falha ao carregar o mecanismo de melhoria. Verifique sua conexão e tente novamente.')); };
-    document.head.appendChild(script);
-  });
-}
-async function getImageUpscaler() {
-  for (const src of UPSCALER_SCRIPTS) await loadExternalScript(src);
-  const tf = window.tf;
-  const UpscalerConstructor = window.Upscaler;
-  const model = window.DefaultUpscalerJSModel;
-  if (!tf || !UpscalerConstructor || !model) {
-    throw new Error('O mecanismo de IA não ficou disponível neste navegador.');
-  }
-  await tf.ready();
-  return new UpscalerConstructor({ model });
-}
-
-
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
     { title: 'Pixel Foundry — Privacidade de imagem, feita com precisão.' },
@@ -66,127 +20,6 @@ export const Route = createFileRoute('/')({
 
 type ImageEntry = { id: string; file: File; preview: string; metadata: RemovedSegment[]; result: StripResult | null; dimensions: string; error: string; cleaned: boolean; provenance: boolean };
 
-type ExportFormat = 'image/png' | 'image/jpeg' | 'image/webp';
-
-function ImageEditor() {
-  const [file, setFile] = useState<File | null>(null);
-  const [source, setSource] = useState('');
-  const [width, setWidth] = useState(1200);
-  const [height, setHeight] = useState(1200);
-  const [rotation, setRotation] = useState(0);
-  const [flip, setFlip] = useState(false);
-  const [brightness, setBrightness] = useState(100);
-  const [contrast, setContrast] = useState(100);
-  const [saturation, setSaturation] = useState(100);
-  const [blur, setBlur] = useState(0);
-  const [watermark, setWatermark] = useState('');
-  const [format, setFormat] = useState<ExportFormat>('image/png');
-  const [quality, setQuality] = useState(88);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!source || !canvasRef.current) return;
-    let cancelled = false;
-    const image = new Image();
-    image.onload = () => {
-      if (cancelled || !canvasRef.current) return;
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const targetWidth = Math.max(1, Math.min(6000, Math.round(width || image.naturalWidth)));
-      const targetHeight = Math.max(1, Math.min(6000, Math.round(height || image.naturalHeight)));
-      const quarterTurn = Math.abs(rotation % 180) === 90;
-      canvas.width = quarterTurn ? targetHeight : targetWidth;
-      canvas.height = quarterTurn ? targetWidth : targetHeight;
-      ctx.save();
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate(rotation * Math.PI / 180);
-      ctx.scale(flip ? -1 : 1, 1);
-      ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) blur(${blur}px)`;
-      ctx.drawImage(image, -targetWidth / 2, -targetHeight / 2, targetWidth, targetHeight);
-      ctx.filter = 'none';
-      if (watermark.trim()) {
-        const size = Math.max(16, Math.round(Math.min(targetWidth, targetHeight) * .035));
-        ctx.font = `600 ${size}px sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'bottom';
-        ctx.fillStyle = 'rgba(255,255,255,.82)';
-        ctx.shadowColor = 'rgba(0,0,0,.65)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(watermark.trim().slice(0, 80), targetWidth / 2 - size, targetHeight / 2 - size);
-      }
-      ctx.restore();
-    };
-    image.onerror = () => setMessage('Não foi possível abrir esta imagem.');
-    image.src = source;
-    return () => { cancelled = true; image.onload = null; image.onerror = null; };
-  }, [source, width, height, rotation, flip, brightness, contrast, saturation, blur, watermark]);
-
-  function choose(file?: File) {
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setMessage('Escolha uma imagem JPG, PNG ou WebP.');
-      return;
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      setMessage('O editor aceita imagens de até 25 MB.');
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setSource(previous => { if (previous) URL.revokeObjectURL(previous); return url; });
-    setFile(file);
-    setMessage('');
-    const image = new Image();
-    image.onload = () => { setWidth(image.naturalWidth); setHeight(image.naturalHeight); URL.revokeObjectURL(image.src); };
-    image.src = url;
-    setRotation(0); setFlip(false); setBrightness(100); setContrast(100); setSaturation(100); setBlur(0); setWatermark('');
-  }
-
-  async function exportImage() {
-    const canvas = canvasRef.current;
-    if (!canvas || !file || busy) return;
-    setBusy(true); setMessage('');
-    try {
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Falha ao exportar a imagem.')), format, format === 'image/png' ? undefined : quality / 100));
-      const extension = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
-      const base = file.name.replace(/\.[^.]+$/, '') || 'imagem';
-      await deliverFile(blob, `${base}-editada.${extension}`);
-      setMessage('Exportação preparada. O original continua intacto.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Não foi possível exportar.');
-    } finally { setBusy(false); }
-  }
-
-  function reset() {
-    setRotation(0); setFlip(false); setBrightness(100); setContrast(100); setSaturation(100); setBlur(0); setWatermark('');
-    if (file) { const image = new Image(); image.onload = () => { setWidth(image.naturalWidth); setHeight(image.naturalHeight); }; image.src = source; }
-  }
-
-  return <div className="editor-card">
-    <input ref={inputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { choose(event.target.files?.[0]); event.target.value = ''; }}/>
-    {!file ? <button className="editor-empty" onClick={() => inputRef.current?.click()}><ImagePlus size={25}/><strong>Escolher imagem para editar</strong><span>JPG, PNG ou WebP · até 25 MB</span></button> : <div className="editor-layout">
-      <div className="editor-preview"><canvas ref={canvasRef} aria-label="Prévia da imagem editada"/><span>PRÉVIA LOCAL</span></div>
-      <div className="editor-controls">
-        <div className="editor-control-head"><strong>{file.name}</strong><button className="enhance-secondary" onClick={() => inputRef.current?.click()}>Trocar imagem</button></div>
-        <div className="editor-dimensions"><label>Largura (px)<input type="number" min="1" max="6000" value={width} onChange={event => setWidth(Number(event.target.value))}/></label><label>Altura (px)<input type="number" min="1" max="6000" value={height} onChange={event => setHeight(Number(event.target.value))}/></label></div>
-        <div className="editor-buttons"><button className="enhance-secondary" onClick={() => setRotation(value => (value + 270) % 360)}>Girar à esquerda</button><button className="enhance-secondary" onClick={() => setRotation(value => (value + 90) % 360)}>Girar à direita</button><button className="enhance-secondary" onClick={() => setFlip(value => !value)}>Espelhar</button></div>
-        <label className="editor-slider">Brilho <span>{brightness}%</span><input type="range" min="40" max="180" value={brightness} onChange={event => setBrightness(Number(event.target.value))}/></label>
-        <label className="editor-slider">Contraste <span>{contrast}%</span><input type="range" min="40" max="180" value={contrast} onChange={event => setContrast(Number(event.target.value))}/></label>
-        <label className="editor-slider">Saturação <span>{saturation}%</span><input type="range" min="0" max="200" value={saturation} onChange={event => setSaturation(Number(event.target.value))}/></label>
-        <label className="editor-slider">Desfoque <span>{blur}px</span><input type="range" min="0" max="12" value={blur} onChange={event => setBlur(Number(event.target.value))}/></label>
-        <label className="editor-watermark">Marca d'água em texto<input value={watermark} maxLength={80} placeholder="Ex.: @sua marca" onChange={event => setWatermark(event.target.value)}/></label>
-        <div className="editor-export"><label>Formato<select value={format} onChange={event => setFormat(event.target.value as ExportFormat)}><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label><label>Qualidade <span>{quality}%</span><input type="range" min="40" max="100" value={quality} onChange={event => setQuality(Number(event.target.value))}/></label></div>
-        <div className="editor-buttons"><button className="enhance-secondary" onClick={reset}>Redefinir ajustes</button><button className="button-primary" disabled={busy} onClick={() => void exportImage()}>{busy ? 'Exportando...' : 'Exportar imagem' } <ArrowDownToLine size={15}/></button></div>
-      </div>
-    </div>}
-    {message && <p className="editor-message" role="status">{message}</p>}
-    <p className="editor-footnote"><LockKeyhole size={14}/> O editor usa Canvas API do navegador. A exportação gera um novo arquivo e não modifica o original.</p>
-  </div>;
-}
-
 function Index() {
   const [entries, setEntries] = useState<ImageEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -196,21 +29,9 @@ function Index() {
   const [details, setDetails] = useState<ImageEntry | null>(null);
   const [archive, setArchive] = useState<Blob | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const [enhanceFile, setEnhanceFile] = useState<File | null>(null);
-  const [enhancePreview, setEnhancePreview] = useState('');
-  const [enhancedPreview, setEnhancedPreview] = useState('');
-  const [enhancedBlob, setEnhancedBlob] = useState<Blob | null>(null);
-  const [enhanceBusy, setEnhanceBusy] = useState(false);
-  const [enhanceOpen, setEnhanceOpen] = useState(false);
-  const [enhanceNotice, setEnhanceNotice] = useState('');
-  const enhanceInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const previews = useRef(new Set<string>());
   useEffect(() => { setHydrated(true); return () => { for (const url of previews.current) URL.revokeObjectURL(url); }; }, []);
-  useEffect(() => () => {
-    if (enhancePreview) URL.revokeObjectURL(enhancePreview);
-    if (enhancedPreview) URL.revokeObjectURL(enhancedPreview);
-  }, [enhancePreview, enhancedPreview]);
   const successful = entries.filter(entry => entry.cleaned && entry.result);
   const pending = entries.filter(entry => !entry.cleaned && entry.result);
   const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);
@@ -258,65 +79,10 @@ function Index() {
   }
   function reset() { for (const url of previews.current) URL.revokeObjectURL(url); previews.current.clear(); setEntries([]); setArchive(null); setNotice(''); }
   function save(blob: Blob, filename: string) { void deliverFile(blob, filename).catch(() => setNotice('Não foi possível iniciar o download. Tente novamente.')); }
-  function chooseEnhanceFile(file: File | undefined) {
-    if (!file) return;
-    setEnhanceNotice('');
-    setEnhancedBlob(null);
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setEnhanceNotice('Use uma imagem JPG, PNG ou WebP.');
-      return;
-    }
-    if (file.size > 12 * 1024 * 1024) {
-      setEnhanceNotice('Para manter o processamento estável no navegador, escolha uma imagem de até 12 MB.');
-      return;
-    }
-    const nextPreview = URL.createObjectURL(file);
-    setEnhancePreview(previous => {
-      if (previous) URL.revokeObjectURL(previous);
-      return nextPreview;
-    });
-    setEnhancedPreview(previous => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
-    setEnhanceFile(file);
-  }
-  async function improveImage() {
-    if (!enhanceFile || enhanceBusy) return;
-    setEnhanceBusy(true);
-    setEnhanceNotice('Carregando o modelo de IA. Na primeira utilização, o download pode demorar.');
-    try {
-      const image = new Image();
-      image.src = enhancePreview;
-      await image.decode();
-      if (Math.max(image.naturalWidth, image.naturalHeight) > 1600) {
-        throw new Error('Esta versão inicial aceita imagens com até 1600 px no lado maior para evitar falta de memória em celulares.');
-      }
-      const upscaler = await getImageUpscaler();
-      setEnhanceNotice('Melhorando a imagem em 2x. Mantenha esta página aberta.');
-      const output = await upscaler.upscale(enhancePreview, { patchSize: 64, padding: 5 });
-      const response = await fetch(output);
-      if (!response.ok) throw new Error('Não foi possível gerar a imagem melhorada.');
-      const blob = await response.blob();
-      if (!blob.type.startsWith('image/')) throw new Error('O modelo retornou um formato de imagem inválido.');
-      const nextPreview = URL.createObjectURL(blob);
-      setEnhancedPreview(previous => {
-        if (previous) URL.revokeObjectURL(previous);
-        return nextPreview;
-      });
-      setEnhancedBlob(blob);
-      setEnhanceNotice('Imagem melhorada em 2x. Compare o resultado antes de baixar.');
-    } catch (error) {
-      setEnhanceNotice(error instanceof Error ? error.message : 'Não foi possível melhorar esta imagem neste dispositivo.');
-    } finally {
-      setEnhanceBusy(false);
-    }
-  }
-
   return <div className="app-shell">
     <header className="site-header">
       <a href="#" className="brand" aria-label="Pixel Foundry, by Source Foundry"><span className="brand-symbol"><ScanLine size={24} strokeWidth={2.2} /></span><span>pixel<span className="brand-light">foundry</span><span className="brand-dot">.</span></span></a>
-      <nav aria-label="Navegação principal"><a className="nav-active" href="#ferramenta">Ferramenta</a><a href="#editor">Estúdio</a><a href="#seguranca">Segurança</a><a href="#como-funciona">Como funciona</a><button onClick={() => setPrivacy(true)}>Privacidade <ArrowRight size={14}/></button></nav>
+      <nav aria-label="Navegação principal"><a className="nav-active" href="#ferramenta">Ferramenta</a><a href="#seguranca">Segurança</a><a href="#como-funciona">Como funciona</a><button onClick={() => setPrivacy(true)}>Privacidade <ArrowRight size={14}/></button></nav>
       <span className="header-status"><span className="status-dot"/> 100% no seu navegador</span>
     </header>
     <main>
@@ -332,7 +98,6 @@ function Index() {
         <div className="tool-card">
           <div className="card-heading"><div><span className="step-label">01 / SUA IMAGEM</span><h2>Vamos deixar só o essencial.</h2></div><span className="local-tag"><LockKeyhole size={12}/> Processamento local</span></div>
           <input ref={input} type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp" aria-label="Selecionar imagens" disabled={busy} onChange={event => { void addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }}/>
-          <input ref={enhanceInput} type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={event => { chooseEnhanceFile(event.target.files?.[0]); event.target.value = ''; }}/>
           <div className={`dropzone ${dragging ? 'is-dragging' : ''} ${entries.length ? 'compact' : ''}`} onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy) void addFiles(Array.from(event.dataTransfer.files)); }}>
             {!entries.length && <><div className="upload-art" aria-hidden="true"><div className="back-image"><FileImage/></div><div className="front-image"><ImagePlus size={32}/><span className="mini-plus">+</span></div><span className="art-spark"><Sparkles size={18}/></span></div><h3>{dragging ? 'Pode soltar. A gente cuida do resto.' : 'Arraste suas imagens para cá'}</h3><p>ou escolha os arquivos no seu dispositivo</p></>}
             <button className="button-primary" disabled={busy || !hydrated || entries.length >= MAX_BATCH_FILES} onClick={() => input.current?.click()}>{busy ? <LoaderCircle className="spin" size={17}/> : <Upload size={17}/>} {entries.length ? 'Adicionar imagens' : 'Selecionar imagens'} {!entries.length && <ArrowRight size={16}/>}</button>
@@ -345,36 +110,12 @@ function Index() {
             <button disabled={busy} className="icon-button" aria-label={`Remover ${entry.file.name}`} onClick={() => remove(entry.id)}><X size={16}/></button>
           </div>)}</div>}
           {notice && <p className="notice" role="alert">{notice}</p>}
-          {entries.length > 0 && <div className="action-bar"><div aria-live="polite">{successful.length ? <><ShieldCheck size={17}/><span>{successful.length} imagem(ns) processada(s) · {removedCount} bloco(s) removido(s)</span></> : <><LockKeyhole size={16}/><span>Seus arquivos continuam no seu dispositivo.</span></>}</div><div className="action-buttons"><button className="enhance-action" disabled={enhanceBusy} onClick={() => { setEnhanceOpen(true); const selected = entries.find(entry => !entry.error); if (selected) chooseEnhanceFile(selected.file); else setEnhanceNotice("Selecione uma imagem válida primeiro."); }}><Sparkles size={16}/> Melhorar qualidade</button>{pending.length > 0 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>{busy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} Remover metadados</button> : archive ? <button className="button-primary" onClick={() => save(archive, 'imagens-limpas.zip')}><ArrowDownToLine size={16}/> Baixar todas (ZIP)</button> : successful.length === 1 ? <button className="button-primary" onClick={() => { const entry = successful[0]; if (entry?.result) save(resultBlob(entry.result), cleanFilename(entry.file.name)); }}><ArrowDownToLine size={16}/> Baixar imagem limpa</button> : successful.length > 1 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>Preparar ZIP</button> : null}</div></div>}
-          {enhanceOpen && <div className="enhance-inline">
-            <div className="enhance-inline-heading"><div><span className="step-label">MELHORIA COM INTELIGÊNCIA ARTIFICIAL</span><h3>Melhorar qualidade da imagem</h3></div><button className="icon-button" aria-label="Fechar melhoria de imagem" onClick={() => { setEnhanceOpen(false); setEnhanceNotice(''); }}><X size={16}/></button></div>
-            {!enhanceFile ? <button className="enhance-picker" onClick={() => enhanceInput.current?.click()}><ImagePlus size={22}/><strong>Escolher imagem para melhorar</strong><span>JPG, PNG ou WebP · até 12 MB · lado maior até 1600 px</span></button> : <>
-              <div className="enhance-comparison">
-                <div><span>ORIGINAL</span><img src={enhancePreview} alt="Imagem original"/></div>
-                {enhancedPreview && <div><span>RESULTADO · 2X</span><img src={enhancedPreview} alt="Imagem melhorada em duas vezes"/></div>}
-              </div>
-              <div className="enhance-controls">
-                <button className="enhance-secondary" disabled={enhanceBusy} onClick={() => { setEnhanceFile(null); setEnhancedBlob(null); setEnhanceNotice(''); setEnhancePreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); setEnhancedPreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); enhanceInput.current?.click(); }}>Trocar imagem</button>
-                <button className="button-primary" disabled={enhanceBusy} onClick={() => void improveImage()}>{enhanceBusy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {enhanceBusy ? 'Processando...' : enhancedBlob ? 'Melhorar novamente' : 'Melhorar em 2x'}</button>
-                {enhancedBlob && <button className="enhance-secondary" onClick={() => void deliverFile(enhancedBlob, `${enhanceFile.name.replace(/\\.[^.]+$/, '')}-melhorada-2x.${enhancedBlob.type === 'image/jpeg' ? 'jpg' : enhancedBlob.type === 'image/webp' ? 'webp' : 'png'}`)}><ArrowDownToLine size={16}/> Baixar resultado</button>}
-              </div>
-            </>}
-            {enhanceNotice && <p className="enhance-notice" role="status" aria-live="polite">{enhanceNotice}</p>}
-            <p className="enhance-footnote"><LockKeyhole size={14}/> A imagem é processada no seu dispositivo. O modelo de IA é baixado de uma CDN na primeira utilização; suas fotos não são enviadas.</p>
-          </div>}
+          {entries.length > 0 && <div className="action-bar"><div aria-live="polite">{successful.length ? <><ShieldCheck size={17}/><span>{successful.length} imagem(ns) processada(s) · {removedCount} bloco(s) removido(s)</span></> : <><LockKeyhole size={16}/><span>Seus arquivos continuam no seu dispositivo.</span></>}</div><div className="action-buttons">{pending.length > 0 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>{busy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} Remover metadados</button> : archive ? <button className="button-primary" onClick={() => save(archive, 'imagens-limpas.zip')}><ArrowDownToLine size={16}/> Baixar todas (ZIP)</button> : successful.length === 1 ? <button className="button-primary" onClick={() => { const entry = successful[0]; if (entry?.result) save(resultBlob(entry.result), cleanFilename(entry.file.name)); }}><ArrowDownToLine size={16}/> Baixar imagem limpa</button> : successful.length > 1 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>Preparar ZIP</button> : null}</div></div>}
           <div className="tool-footnote"><ShieldCheck size={15}/><span>Nenhuma imagem sai do seu dispositivo. Nem por um segundo.</span></div>
         </div>
         <aside className="privacy-card"><div className="privacy-top"><span className="privacy-icon"><ShieldCheck size={26}/></span><span className="tiny-label">PRIVACIDADE POR PADRÃO</span></div><h2>A foto é sua.<br/>Os dados também.</h2><p>Uma imagem pode revelar onde você esteve, quando foi tirada e até qual dispositivo usou.</p><div className="privacy-items"><div><MapPin size={18}/><span><strong>Localização GPS</strong><small>Coordenadas e lugares</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><FileImage size={18}/><span><strong>Dados EXIF</strong><small>Câmera, data e dispositivo</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><Layers size={18}/><span><strong>XMP e IPTC</strong><small>Autoria e informações incorporadas</small></span><span className="removed-mark">Quando compatíveis</span></div><div><ShieldCheck size={18}/><span><strong>Credenciais C2PA</strong><small>Registros de procedência incorporados</small></span><span className="removed-mark">Removíveis</span></div></div><div className="preserved"><CheckCheck size={18}/><span><strong>Qualidade original preservada</strong><small>Sem recompactar. Sem alterar os pixels.</small></span></div><button onClick={() => setPrivacy(true)} className="text-link">Entenda como protegemos seus arquivos <ArrowRight size={14}/></button></aside>
       </section>
 
-
-      <section className="editor-section" id="editor" aria-labelledby="editor-title">
-        <div className="editor-heading">
-          <div><span className="step-label">02 / ESTÚDIO DE IMAGEM</span><h2 id="editor-title">Edite sem sair do navegador.</h2><p>Redimensione, ajuste, gire e exporte sua imagem. O arquivo original não é alterado.</p></div>
-          <span className="local-tag"><LockKeyhole size={12}/> Processamento local</span>
-        </div>
-        <ImageEditor />
-      </section>
 
       <div className="trust-strip"><span><LockKeyhole size={17}/> Seus arquivos não são armazenados</span><span><Code2 size={17}/> Tecnologia de código aberto</span><span><ShieldCheck size={17}/> Feito para sua privacidade</span></div>
       <section className="security-section" id="seguranca" aria-labelledby="security-title">
