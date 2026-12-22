@@ -16,13 +16,13 @@
   --radius-sm: 4px; --radius-md: 6px; --radius-lg: 10px; --radius-xl: 14px;
 }
 :root {
-  --background: oklch(.982 .007 95); --foreground: oklch(.24 .025 156);
-  --card: oklch(1 0 0); --primary: oklch(.27 .035 157); --primary-foreground: oklch(.98 .005 95);
-  --secondary: oklch(.959 .008 100); --muted-foreground: oklch(.55 .015 145);
-  --accent: oklch(.91 .095 130); --border: oklch(.9 .013 110);
-  --mint-surface: oklch(.952 .035 135); --mint-dark: oklch(.41 .057 145);
-  --lime: oklch(.88 .14 127); --destructive: oklch(.55 .18 27);
-  --shadow: oklch(.2 .02 145 / .035);
+  --background: oklch(.982 .008 250); --foreground: oklch(.22 .035 255);
+  --card: oklch(1 0 0); --primary: oklch(.54 .22 258); --primary-foreground: oklch(.99 .005 250);
+  --secondary: oklch(.958 .014 250); --muted-foreground: oklch(.53 .025 255);
+  --accent: oklch(.91 .055 252); --border: oklch(.9 .02 255);
+  --mint-surface: oklch(.952 .028 250); --mint-dark: oklch(.47 .19 258);
+  --lime: oklch(.88 .075 250); --destructive: oklch(.55 .18 27);
+  --shadow: oklch(.2 .04 255 / .045);
 }
 @layer base { * { border-color: var(--border); } body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; } button, a { -webkit-tap-highlight-color: transparent; } button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .55; } button, a { touch-action: manipulation; } button:focus-visible, a:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; } h1,h2,h3,p { margin: 0; } html { scroll-behavior: smooth; scroll-padding-top: 30px; } }
 .app-shell { max-width: 1440px; margin: auto; }
