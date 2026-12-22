@@ -33,7 +33,9 @@ function Index() {
   useEffect(() => { setHydrated(true); return () => { for (const url of previews.current) URL.revokeObjectURL(url); }; }, []);
   const successful = entries.filter(entry => entry.cleaned && entry.result);
   const pending = entries.filter(entry => !entry.cleaned && entry.result);
-  const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);\n  const removedIn = (pattern: RegExp) => successful.reduce((total, entry) => total + (entry.result?.removed.filter(segment => pattern.test(segment.kind)).length ?? 0), 0);\n  const categoryStatus = (count: number) => successful.length ? (count ? `Removido (${count} blocos)` : 'Nenhum encontrado') : 'Pronto para limpar';
+  const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);
+  const removedIn = (pattern: RegExp) => successful.reduce((total, entry) => total + (entry.result?.removed.filter(segment => pattern.test(segment.kind)).length ?? 0), 0);
+  const categoryStatus = (count: number) => successful.length ? (count ? `Removido (${count} blocos)` : 'Nenhum encontrado') : 'Pronto para limpar';
 
   async function addFiles(files: File[]) {
     if (busy || !files.length) return;
