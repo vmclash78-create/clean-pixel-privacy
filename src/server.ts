@@ -33,7 +33,9 @@ function applySecurityHeaders(response: Response): Response {
     statusText: response.statusText,
     headers,
   });
-}\n\nasync function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+}
+
+async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return applySecurityHeaders(response);
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
