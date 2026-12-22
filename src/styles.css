@@ -481,3 +481,46 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
   .site-footer { margin-left: 16px; margin-right: 16px; }
   .footer-main { column-gap: 14px; }
 }
+
+
+/* Source Foundry footer — dark theme */
+.dark .site-footer {
+  border-top-color: #293244;
+}
+.dark .footer-about > p,
+.dark .footer-signoff > p {
+  color: #a6afbf;
+}
+.dark .footer-company,
+.dark .footer-heading {
+  color: #8994a8;
+}
+.dark .footer-company strong,
+.dark .footer-backtop,
+.dark .footer-column a:hover {
+  color: #8eabff;
+}
+.dark .footer-column a,
+.dark .footer-column > span:not(.footer-heading) {
+  color: #c0c8d6;
+}
+.dark .footer-column a:hover {
+  text-decoration: underline;
+}
+.dark .footer-signoff {
+  border-top-color: #293244;
+}
+.dark .footer-bottom {
+  border-top-color: #293244;
+  color: #8994a8;
+}
+.dark .footer-bottom i {
+  background: #8eabff;
+}
+.dark .footer-brand .brand-symbol {
+  background: #202d49;
+  color: #a8bdff;
+}
+.dark .footer-brand .brand-dot {
+  color: #8eabff;
+}
