@@ -90,3 +90,42 @@ footer { margin: 0 64px; padding: 26px 0 30px; border-top: 1px solid var(--borde
 @media(max-width:1050px) { .site-header, main, footer { margin-left: 35px; margin-right: 35px; } .header-status { display: none; } .intro-decoration { right: 50px; width: 180px; height: 180px; } .card-heading { align-items: flex-start; } .local-tag { display: none; } .privacy-card { padding: 23px 20px; } .removed-mark { display: none; } .trust-strip { gap: 25px; } .steps-grid>div { padding: 18px 12px; gap: 9px; } .steps-grid>div>svg { display: none; } }
 @media(max-width:760px) { .site-header { height: 78px; } .site-header, main, footer { margin-left: 22px; margin-right: 22px; } .brand { font-size: 23px; } .site-header nav { gap: 17px; font-size: 10px; } .site-header nav a:not(.nav-active) { display: none; } .site-header nav button svg { display: none; } .intro { padding: 43px 0 30px; } h1 { font-size: 56px; letter-spacing: -3px; } .intro-decoration { display: none; } .intro>p { font-size: 12px; } .intro-benefits { gap: 11px; font-size: 8px; flex-wrap: wrap; } .intro-benefits svg { width: 12px; } .workspace { grid-template-columns: 1fr; gap: 18px; } .card-heading { padding: 22px; } .card-heading h2 { font-size: 16px; } .dropzone { margin: 0 18px; min-height: 280px; } .privacy-card { padding: 23px; } .privacy-card h2 br { display: none; } .privacy-card h2 { font-size: 24px; } .privacy-card>p { max-width: none; font-size: 12px; } .removed-mark { display: flex; } .privacy-items strong, .preserved strong { font-size: 11px; } .privacy-items small, .preserved small { font-size: 10px; } .trust-strip { gap: 14px; flex-wrap: wrap; padding: 22px 0; font-size: 8px; } .trust-strip svg { width: 14px; } .section-heading h2 { font-size: 21px; } .section-note { display: none; } .steps-grid { grid-template-columns: 1fr; gap: 10px; } .steps-grid>div { padding: 20px; gap: 14px; } .steps-grid h3 { font-size: 13px; } .steps-grid p { max-width: none; font-size: 11px; } .steps-grid>div>svg { display: block; top: 24px; right: 20px; } .faq-section { grid-template-columns: 1fr; gap: 15px; padding: 33px 0; } .faq-section h2 br { display: none; } .faq-section h2 { font-size: 24px; } .faq-list button { font-size: 12px; } footer { flex-wrap: wrap; gap: 15px; } footer>span { display: none; } .action-bar { margin-left: 18px; margin-right: 18px; } .action-bar>.button-primary { width: 100%; } .file-list { padding: 0 18px; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } *, *:before, *:after { animation: none !important; transition: none !important; } }
+
+
+/* UI refinement: bring the upload action closer to the first fold. */
+.intro { padding-bottom: 24px; }
+.intro-actions { display: flex; margin-top: 17px; }
+.button-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; color: var(--mint-dark); background: transparent; text-decoration: none; font-size: 10px; font-weight: 600; transition: background .2s, border-color .2s; }
+.button-secondary:hover { background: var(--mint-surface); border-color: var(--mint-dark); }
+.header-status { padding: 6px 9px; font-size: 9px; background: transparent; border-color: transparent; }
+.local-tag { padding: 5px 7px; font-size: 8px; color: var(--muted-foreground); background: var(--background); border: 1px solid var(--border); }
+.privacy-top .tiny-label { font-size: 7px; letter-spacing: 1px; opacity: .78; }
+.removed-mark { max-width: 116px; text-align: right; justify-content: flex-end; line-height: 1.35; font-size: 8px; }
+.preserved-mark { margin-left: auto; color: var(--mint-dark); font-size: 8px; white-space: nowrap; }
+.loading-list { margin: 17px 25px 0; padding: 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); }
+.loading-label { display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: 9px; margin-bottom: 12px; }
+.skeleton-row { display: flex; align-items: center; gap: 11px; padding: 8px 0; }
+.skeleton-row>span { width: 39px; height: 42px; border-radius: 5px; background: linear-gradient(90deg,var(--secondary),var(--mint-surface),var(--secondary)); background-size: 200% 100%; animation: skeleton-shimmer 1.35s ease-in-out infinite; }
+.skeleton-row>div { flex: 1; display: grid; gap: 7px; }
+.skeleton-row i { display: block; height: 7px; width: 65%; border-radius: 5px; background: var(--secondary); animation: skeleton-shimmer 1.35s ease-in-out infinite; }
+.skeleton-row i:last-child { width: 38%; height: 6px; }
+.batch-summary { margin: 17px 25px 0; padding: 13px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; }
+.batch-summary>div { min-width: 0; display: grid; gap: 5px; }
+.batch-summary span { color: var(--muted-foreground); font-size: 8px; line-height: 1.4; }
+.batch-summary strong { color: var(--foreground); font-size: 12px; font-weight: 650; }
+.faq-list [data-radix-accordion-trigger] { gap: 15px; text-decoration: none; }
+.faq-list [data-radix-accordion-trigger] svg { flex: 0 0 auto; width: 16px; height: 16px; padding: 2px; border: 1px solid var(--border); border-radius: 50%; transition: transform .22s ease, background .22s ease; }
+.faq-list [data-radix-accordion-trigger][data-state=open] svg { background: var(--mint-surface); color: var(--mint-dark); transform: rotate(180deg); }
+.faq-list [data-radix-accordion-content] { animation-duration: .22s; animation-timing-function: ease-out; }
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media(max-width:760px) {
+  .intro { padding-bottom: 21px; }
+  .intro-actions { margin-top: 15px; }
+  .loading-list { margin-left: 18px; margin-right: 18px; }
+  .batch-summary { margin-left: 18px; margin-right: 18px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .batch-summary>div:first-child { grid-column: 1 / -1; }
+  .removed-mark { max-width: 105px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .skeleton-row>span, .skeleton-row i { animation: none; }
+}
