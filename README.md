@@ -2,7 +2,7 @@
 
 Ferramenta de privacidade para imagens JPG/JPEG, PNG e WebP. A inspeção e o processamento acontecem localmente no navegador; os arquivos não são enviados para um servidor.
 
-## Comportamento de limpeza
+## Segurança aplicada\n\n- Validação da assinatura binária JPEG, PNG e WebP antes de processar o conteúdo.\n- Limite de 50 MB por arquivo e 20 imagens por lote.\n- Cabeçalhos HTTP de proteção: nosniff, anti-iframe, política de referência restritiva, permissões de recursos desativadas e isolamento de origem.\n- Processamento local; arquivos com credenciais C2PA detectadas são preservados integralmente.\n- A aplicação não é antivírus e não declara arquivos como livres de malware.\n\n## Comportamento de limpeza
 
 - Remove metadados compatíveis de EXIF/GPS, XMP, IPTC e comentários sem recompactar os pixels.
 - Mantém perfis de cor e dados de imagem não removidos pelo processador.
