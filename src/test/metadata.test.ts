@@ -28,11 +28,11 @@ describe('local metadata cleaning', () => {
     const copy = original.slice();
     const { result, metadata } = inspectImage(original);
     expect(metadata[0]?.kind).toBe('APP1 (Exif)');
-    expect(result.cleaned).toEqual(concat(start, icc, tail));
-    expect(hasMetadata(result.cleaned)).toBe(false);
-    expect(result.lossless).toBe(true);
+    expect(result!.cleaned).toEqual(concat(start, icc, tail));
+    expect(hasMetadata(result!.cleaned)).toBe(false);
+    expect(result!.lossless).toBe(true);
     expect(original).toEqual(copy);
-    expect(resultBlob(result).type).toBe('image/jpeg');
+    expect(resultBlob(result!).type).toBe('image/jpeg');
   });
   it('preserves a PNG containing C2PA provenance byte-for-byte', () => {
     const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
@@ -62,7 +62,7 @@ describe('local metadata cleaning', () => {
     const original = riff(vp8, webpChunk('EXIF', ascii('GPS')), webpChunk('XMP ', ascii('Author')));
     const { result } = inspectImage(original);
     expect(result.cleaned).toEqual(riff(vp8));
-    expect(result.removed).toHaveLength(2);
+    expect(result!.removed).toHaveLength(2);
     expect(hasMetadata(result.cleaned)).toBe(false);
   });
   it('rejects unsupported formats even when the extension claims PNG', () => {
