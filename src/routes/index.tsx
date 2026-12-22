@@ -7,6 +7,49 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cleanFilename, deliverFile, formatSize, inspectImage, MAX_BATCH_FILES, MAX_FILE_SIZE, resultBlob } from '@/lib/metadata';
 
+type UpscalerRuntime = {
+  upscale: (input: string, options?: { patchSize?: number; padding?: number }) => Promise<string>;
+};
+declare global {
+  interface Window {
+    tf?: { ready: () => Promise<void> };
+    Upscaler?: new (options?: { model?: unknown }) => UpscalerRuntime;
+    DefaultUpscalerJSModel?: unknown;
+  }
+}
+const UPSCALER_SCRIPTS = [
+  'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+  'https://cdn.jsdelivr.net/npm/@upscalerjs/default-model@latest/dist/umd/index.min.js',
+  'https://cdn.jsdelivr.net/npm/upscaler@latest/dist/browser/umd/upscaler.min.js',
+];
+function loadExternalScript(src: string) {
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[data-upscaler-src="${src}"]`);
+    if (existing?.dataset.loaded === 'true') { resolve(); return; }
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Não foi possível carregar o mecanismo de melhoria.')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.dataset.upscalerSrc = src;
+    script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
+    script.onerror = () => { script.remove(); reject(new Error('Falha ao carregar o mecanismo de melhoria. Verifique sua conexão e tente novamente.')); };
+    document.head.appendChild(script);
+  });
+}
+async function getImageUpscaler() {
+  for (const src of UPSCALER_SCRIPTS) await loadExternalScript(src);
+  if (!window.tf || !window.Upscaler || !window.DefaultUpscalerJSModel) {
+    throw new Error('O mecanismo de IA não ficou disponível neste navegador.');
+  }
+  await window.tf.ready();
+  return new window.Upscaler({ model: window.DefaultUpscalerJSModel });
+}
+
+
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
     { title: 'Pixel Foundry — Privacidade de imagem, feita com precisão.' },
@@ -28,9 +71,20 @@ function Index() {
   const [details, setDetails] = useState<ImageEntry | null>(null);
   const [archive, setArchive] = useState<Blob | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [enhanceFile, setEnhanceFile] = useState<File | null>(null);
+  const [enhancePreview, setEnhancePreview] = useState('');
+  const [enhancedPreview, setEnhancedPreview] = useState('');
+  const [enhancedBlob, setEnhancedBlob] = useState<Blob | null>(null);
+  const [enhanceBusy, setEnhanceBusy] = useState(false);
+  const [enhanceNotice, setEnhanceNotice] = useState('');
+  const enhanceInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const previews = useRef(new Set<string>());
   useEffect(() => { setHydrated(true); return () => { for (const url of previews.current) URL.revokeObjectURL(url); }; }, []);
+  useEffect(() => () => {
+    if (enhancePreview) URL.revokeObjectURL(enhancePreview);
+    if (enhancedPreview) URL.revokeObjectURL(enhancedPreview);
+  }, [enhancePreview, enhancedPreview]);
   const successful = entries.filter(entry => entry.cleaned && entry.result);
   const pending = entries.filter(entry => !entry.cleaned && entry.result);
   const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);
@@ -79,6 +133,60 @@ function Index() {
   }
   function reset() { for (const url of previews.current) URL.revokeObjectURL(url); previews.current.clear(); setEntries([]); setArchive(null); setNotice(''); }
   function save(blob: Blob, filename: string) { void deliverFile(blob, filename).catch(() => setNotice('Não foi possível iniciar o download. Tente novamente.')); }
+  function chooseEnhanceFile(file: File | undefined) {
+    if (!file) return;
+    setEnhanceNotice('');
+    setEnhancedBlob(null);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setEnhanceNotice('Use uma imagem JPG, PNG ou WebP.');
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setEnhanceNotice('Para manter o processamento estável no navegador, escolha uma imagem de até 12 MB.');
+      return;
+    }
+    const nextPreview = URL.createObjectURL(file);
+    setEnhancePreview(previous => {
+      if (previous) URL.revokeObjectURL(previous);
+      return nextPreview;
+    });
+    setEnhancedPreview(previous => {
+      if (previous) URL.revokeObjectURL(previous);
+      return '';
+    });
+    setEnhanceFile(file);
+  }
+  async function improveImage() {
+    if (!enhanceFile || enhanceBusy) return;
+    setEnhanceBusy(true);
+    setEnhanceNotice('Carregando o modelo de IA. Na primeira utilização, o download pode demorar.');
+    try {
+      const image = new Image();
+      image.src = enhancePreview;
+      await image.decode();
+      if (Math.max(image.naturalWidth, image.naturalHeight) > 1600) {
+        throw new Error('Esta versão inicial aceita imagens com até 1600 px no lado maior para evitar falta de memória em celulares.');
+      }
+      const upscaler = await getImageUpscaler();
+      setEnhanceNotice('Melhorando a imagem em 2x. Mantenha esta página aberta.');
+      const output = await upscaler.upscale(enhancePreview, { patchSize: 64, padding: 5 });
+      const response = await fetch(output);
+      if (!response.ok) throw new Error('Não foi possível gerar a imagem melhorada.');
+      const blob = await response.blob();
+      if (!blob.type.startsWith('image/')) throw new Error('O modelo retornou um formato de imagem inválido.');
+      const nextPreview = URL.createObjectURL(blob);
+      setEnhancedPreview(previous => {
+        if (previous) URL.revokeObjectURL(previous);
+        return nextPreview;
+      });
+      setEnhancedBlob(blob);
+      setEnhanceNotice('Imagem melhorada em 2x. Compare o resultado antes de baixar.');
+    } catch (error) {
+      setEnhanceNotice(error instanceof Error ? error.message : 'Não foi possível melhorar esta imagem neste dispositivo.');
+    } finally {
+      setEnhanceBusy(false);
+    }
+  }
 
   return <div className="app-shell">
     <header className="site-header">
@@ -115,6 +223,27 @@ function Index() {
           <div className="tool-footnote"><ShieldCheck size={15}/><span>Nenhuma imagem sai do seu dispositivo. Nem por um segundo.</span></div>
         </div>
         <aside className="privacy-card"><div className="privacy-top"><span className="privacy-icon"><ShieldCheck size={26}/></span><span className="tiny-label">PRIVACIDADE POR PADRÃO</span></div><h2>A foto é sua.<br/>Os dados também.</h2><p>Uma imagem pode revelar onde você esteve, quando foi tirada e até qual dispositivo usou.</p><div className="privacy-items"><div><MapPin size={18}/><span><strong>Localização GPS</strong><small>Coordenadas e lugares</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><FileImage size={18}/><span><strong>Dados EXIF</strong><small>Câmera, data e dispositivo</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><Layers size={18}/><span><strong>XMP e IPTC</strong><small>Autoria e informações incorporadas</small></span><span className="removed-mark">Quando compatíveis</span></div><div><ShieldCheck size={18}/><span><strong>Credenciais C2PA</strong><small>Registros de procedência</small></span><span className="removed-mark">Preservadas</span></div></div><div className="preserved"><CheckCheck size={18}/><span><strong>Qualidade original preservada</strong><small>Sem recompactar. Sem alterar os pixels.</small></span></div><button onClick={() => setPrivacy(true)} className="text-link">Entenda como protegemos seus arquivos <ArrowRight size={14}/></button></aside>
+      </section>
+
+      <section className="enhance-section" id="melhorar" aria-labelledby="enhance-title">
+        <div className="enhance-heading">
+          <span className="enhance-icon"><Sparkles size={22}/></span>
+          <div><span className="step-label">FERRAMENTA EXTRA · INTELIGÊNCIA ARTIFICIAL</span><h2 id="enhance-title">Melhore a qualidade da imagem.</h2><p>Aumente a resolução em 2x com super-resolução por IA, direto no navegador.</p></div>
+        </div>
+        <input ref={enhanceInput} type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={event => { chooseEnhanceFile(event.target.files?.[0]); event.target.value = ''; }}/>
+        {!enhanceFile ? <button className="enhance-picker" onClick={() => enhanceInput.current?.click()}><ImagePlus size={24}/><strong>Escolher uma imagem</strong><span>JPG, PNG ou WebP · até 12 MB · lado maior até 1600 px</span></button> : <>
+          <div className="enhance-comparison">
+            <div><span>ORIGINAL</span><img src={enhancePreview} alt="Imagem original"/></div>
+            {enhancedPreview && <div><span>RESULTADO · 2X</span><img src={enhancedPreview} alt="Imagem melhorada em duas vezes"/></div>}
+          </div>
+          <div className="enhance-controls">
+            <button className="enhance-secondary" disabled={enhanceBusy} onClick={() => { setEnhanceFile(null); setEnhanceBlob(null); setEnhanceNotice(''); setEnhancePreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); setEnhancedPreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); }}>Trocar imagem</button>
+            <button className="button-primary" disabled={enhanceBusy} onClick={() => void improveImage()}>{enhanceBusy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {enhanceBusy ? 'Processando...' : enhancedBlob ? 'Melhorar novamente' : 'Melhorar em 2x'}</button>
+            {enhancedBlob && <button className="enhance-secondary" onClick={() => void deliverFile(enhancedBlob, `${enhanceFile.name.replace(/\\.[^.]+$/, '')}-melhorada-2x.png`)}><ArrowDownToLine size={16}/> Baixar resultado</button>}
+          </div>
+        </>}
+        {enhanceNotice && <p className="enhance-notice" role="status" aria-live="polite">{enhanceNotice}</p>}
+        <p className="enhance-footnote"><LockKeyhole size={14}/> A imagem é processada no seu dispositivo. O modelo de IA é baixado de uma CDN na primeira utilização; suas fotos não são enviadas.</p>
       </section>
       <div className="trust-strip"><span><LockKeyhole size={17}/> Seus arquivos não são armazenados</span><span><Code2 size={17}/> Tecnologia de código aberto</span><span><ShieldCheck size={17}/> Feito para sua privacidade</span></div>
       <section className="security-section" id="seguranca" aria-labelledby="security-title">
