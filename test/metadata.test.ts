@@ -28,11 +28,11 @@ describe('local metadata cleaning', () => {
     const copy = original.slice();
     const { result, metadata } = inspectImage(original);
     expect(metadata[0]?.kind).toBe('APP1 (Exif)');
-    expect(result.cleaned).toEqual(concat(start, icc, tail));
-    expect(hasMetadata(result.cleaned)).toBe(false);
-    expect(result.lossless).toBe(true);
+    expect(result!.cleaned).toEqual(concat(start, icc, tail));
+    expect(hasMetadata(result!.cleaned)).toBe(false);
+    expect(result!.lossless).toBe(true);
     expect(original).toEqual(copy);
-    expect(resultBlob(result).type).toBe('image/jpeg');
+    expect(resultBlob(result!).type).toBe('image/jpeg');
   });
   it('preserves PNG C2PA provenance and leaves the original file unchanged', () => {
     const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
@@ -49,9 +49,9 @@ describe('local metadata cleaning', () => {
     const vp8 = webpChunk('VP8 ', new Uint8Array([1,2,3,4]));
     const original = riff(vp8, webpChunk('EXIF', ascii('GPS')), webpChunk('XMP ', ascii('Author')));
     const { result } = inspectImage(original);
-    expect(result.cleaned).toEqual(riff(vp8));
-    expect(result.removed).toHaveLength(2);
-    expect(hasMetadata(result.cleaned)).toBe(false);
+    expect(result!.cleaned).toEqual(riff(vp8));
+    expect(result!.removed).toHaveLength(2);
+    expect(hasMetadata(result!.cleaned)).toBe(false);
   });
   it('rejects unsupported formats even when the extension claims PNG', () => {
     expect(() => inspectImage(ascii('GIF89a'))).toThrow('Formato não suportado');
