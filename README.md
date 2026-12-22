@@ -1,28 +1,37 @@
-# Clean Pixel Privacy
+# Imagem Limpa
 
-Quero criar um sistema dependendo desse sistema https://github.com/AIFelixAI/metadata-remover.git
+Ferramenta de privacidade para imagens JPG/JPEG, PNG e WebP. A inspeção e o processamento acontecem localmente no navegador; os arquivos não são enviados para um servidor.
 
-Context about the repo: it's the npm package `metadata-remover` (MIT, zero dependencies, pure TypeScript over Uint8Array, works in the browser). It does lossless EXIF/GPS/XMP/IPTC/C2PA metadata stripping for JPEG, PNG and WebP without re-encoding. API: `stripMetadata(bytes)` → `{ cleaned, removed, format, lossless }`, `listMetadata(bytes)`, `hasMetadata(bytes)`, `sniffFormat(bytes)`, `isSupportedFormat(bytes)`, `readJpegDimensions` / `readPngDimensions`, `SUPPORTED_FORMATS`; throws `UnsupportedFormatError` / `CorruptFileError`.
+## Comportamento de limpeza
 
-This project was built with [Lovable](https://lovable.dev).
+- Remove metadados compatíveis de EXIF/GPS, XMP, IPTC e comentários sem recompactar os pixels.
+- Mantém perfis de cor e dados de imagem não removidos pelo processador.
+- Se detectar credenciais de procedência C2PA / Content Credentials, preserva o arquivo original integralmente e não gera uma cópia modificada.
+- Não verifica a autenticidade de assinaturas C2PA e não remove informações visíveis nos pixels, nomes de arquivos ou marcas d'água.
+- Limites atuais: 50 MB por imagem e 20 imagens por fila.
 
-**Live app**: https://clean-pixel-privacy.lovable.app
+A implementação de baixo nível utiliza o pacote npm `metadata-remover`. O nome da dependência é detalhe técnico e não é exibido como crédito na interface.
 
-## Build with Lovable
+## Aplicação
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/adc1a0ff-138c-49fd-82c0-a1cb44fb93c4).
+- Aplicação publicada: https://clean-pixel-privacy.lovable.app
+- Projeto Lovable: https://lovable.dev/projects/c75dadb9-517e-4e6d-8fd5-5a62b6465861
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Desenvolvimento
 
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requer Bun e Node.js compatível com as dependências do projeto.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
+
+## Verificações
+
+```sh
+bun run test
+bun run lint
+bun run build
+```
+
+O GitHub Actions executa essas três verificações em pushes e pull requests para `main`.
