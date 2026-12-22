@@ -33,7 +33,8 @@ function Index() {
   useEffect(() => { setHydrated(true); return () => { for (const url of previews.current) URL.revokeObjectURL(url); }; }, []);
   const successful = entries.filter(entry => entry.cleaned && entry.result);
   const pending = entries.filter(entry => !entry.cleaned && entry.result);
-  const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);\n  const preservedCount = entries.filter(entry => entry.provenance).length;
+  const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);
+  const preservedCount = entries.filter(entry => entry.provenance).length;
 
   async function addFiles(files: File[]) {
     if (busy || !files.length) return;
