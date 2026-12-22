@@ -27,11 +27,9 @@ export function inspectImage(bytes: Uint8Array, size = bytes.byteLength): ImageI
   validateImageSignature(bytes);
   try {
     const metadata = listMetadata(bytes);
-    // C2PA/Content Credentials are provenance records. Never strip or alter a file
-    // containing them: keep the original byte-for-byte and explain this in the UI.
-    const provenance = metadata.some(segment => /c2pa|cabx|app11/i.test(segment.kind));
-    if (provenance) return { metadata, result: null, dimensions: null, provenance: true };
-
+    // C2PA/Content Credentials are embedded metadata too. Remove them from the
+    // downloadable copy just like EXIF/XMP; the original File is never modified.
+    const provenance = metadata.some(segment => /c2pa|cabx|app11|jumbf/i.test(segment.kind));
     const result = stripMetadata(bytes);
     const dimensions = result.format === 'jpeg'
       ? readJpegDimensions(bytes)
