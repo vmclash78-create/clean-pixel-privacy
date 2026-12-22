@@ -42,11 +42,14 @@ function loadExternalScript(src: string) {
 }
 async function getImageUpscaler() {
   for (const src of UPSCALER_SCRIPTS) await loadExternalScript(src);
-  if (!window.tf || !window.Upscaler || !window.DefaultUpscalerJSModel) {
+  const tf = window.tf;
+  const UpscalerConstructor = window.Upscaler;
+  const model = window.DefaultUpscalerJSModel;
+  if (!tf || !UpscalerConstructor || !model) {
     throw new Error('O mecanismo de IA não ficou disponível neste navegador.');
   }
-  await window.tf.ready();
-  return new window.Upscaler({ model: window.DefaultUpscalerJSModel });
+  await tf.ready();
+  return new UpscalerConstructor({ model });
 }
 
 
@@ -239,7 +242,7 @@ function Index() {
           <div className="enhance-controls">
             <button className="enhance-secondary" disabled={enhanceBusy} onClick={() => { setEnhanceFile(null); setEnhanceBlob(null); setEnhanceNotice(''); setEnhancePreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); setEnhancedPreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); }}>Trocar imagem</button>
             <button className="button-primary" disabled={enhanceBusy} onClick={() => void improveImage()}>{enhanceBusy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {enhanceBusy ? 'Processando...' : enhancedBlob ? 'Melhorar novamente' : 'Melhorar em 2x'}</button>
-            {enhancedBlob && <button className="enhance-secondary" onClick={() => void deliverFile(enhancedBlob, `${enhanceFile.name.replace(/\\.[^.]+$/, '')}-melhorada-2x.png`)}><ArrowDownToLine size={16}/> Baixar resultado</button>}
+            {enhancedBlob && <button className="enhance-secondary" onClick={() => void deliverFile(enhancedBlob, `${enhanceFile.name.replace(/\\.[^.]+$/, '')}-melhorada-2x.${enhancedBlob.type === 'image/jpeg' ? 'jpg' : enhancedBlob.type === 'image/webp' ? 'webp' : 'png'}`)}><ArrowDownToLine size={16}/> Baixar resultado</button>}
           </div>
         </>}
         {enhanceNotice && <p className="enhance-notice" role="status" aria-live="polite">{enhanceNotice}</p>}
