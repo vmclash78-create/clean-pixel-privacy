@@ -397,3 +397,87 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
     flex: 0 0 auto;
   }
 }
+
+
+/* Source Foundry branded footer */
+.site-footer {
+  margin: 72px 7.2% 0;
+  padding: 0;
+  display: block;
+  border-top: 1px solid #d9dcd8;
+}
+.footer-main {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.7fr) minmax(110px, .7fr) minmax(160px, 1fr) minmax(190px, 1.1fr);
+  gap: 42px;
+  padding: 43px 0 38px;
+}
+.footer-about { max-width: 330px; }
+.footer-brand { display: inline-flex; margin-bottom: 17px; }
+.footer-brand .brand-symbol { width: 34px; height: 34px; }
+.footer-about > p, .footer-signoff > p {
+  max-width: 310px;
+  color: #686e78;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.footer-company, .footer-heading {
+  display: block;
+  color: #747b87;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .09em;
+}
+.footer-company { margin-top: 22px; }
+.footer-company strong { color: #2457d6; font-weight: 600; }
+.footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 13px; }
+.footer-column .footer-heading, .footer-signoff .footer-heading { margin-bottom: 5px; }
+.footer-column a, .footer-column > span:not(.footer-heading) {
+  color: #555d69;
+  font-size: 11px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.footer-column a:hover { color: #2457d6; }
+.footer-signoff > p { margin-top: 13px; font-size: 11px; }
+.footer-backtop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: #2457d6;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-decoration: none;
+}
+.footer-backtop:hover { gap: 12px; }
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  min-height: 54px;
+  border-top: 1px solid #d9dcd8;
+  color: #747b87;
+  font-size: 9px;
+}
+.footer-bottom > span:last-child { display: inline-flex; align-items: center; gap: 9px; }
+.footer-bottom i { width: 4px; height: 4px; border-radius: 50%; background: #2457d6; }
+@media (max-width: 1050px) {
+  .site-footer { margin-left: 35px; margin-right: 35px; }
+  .footer-main { grid-template-columns: 1.4fr 1fr 1fr; gap: 30px; }
+  .footer-signoff { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid var(--border); }
+}
+@media (max-width: 760px) {
+  .site-footer { margin: 52px 20px 0; }
+  .footer-main { grid-template-columns: 1fr 1fr; gap: 30px 22px; padding: 31px 0; }
+  .footer-about { grid-column: 1 / -1; max-width: 420px; }
+  .footer-signoff { grid-column: 1 / -1; padding-top: 21px; }
+  .footer-bottom { align-items: flex-start; flex-direction: column; justify-content: center; gap: 8px; padding: 15px 0; font-size: 8px; }
+}
+@media (max-width: 380px) {
+  .site-footer { margin-left: 16px; margin-right: 16px; }
+  .footer-main { column-gap: 14px; }
+}
