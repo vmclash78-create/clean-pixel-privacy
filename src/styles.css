@@ -113,9 +113,9 @@ footer { margin: 0 64px; padding: 26px 0 30px; border-top: 1px solid var(--borde
 .batch-summary>div { min-width: 0; display: grid; gap: 5px; }
 .batch-summary span { color: var(--muted-foreground); font-size: 8px; line-height: 1.4; }
 .batch-summary strong { color: var(--foreground); font-size: 12px; font-weight: 650; }
-.faq-list [data-radix-accordion-trigger] { gap: 15px; text-decoration: none; }
-.faq-list [data-radix-accordion-trigger] svg { flex: 0 0 auto; width: 16px; height: 16px; padding: 2px; border: 1px solid var(--border); border-radius: 50%; transition: transform .22s ease, background .22s ease; }
-.faq-list [data-radix-accordion-trigger][data-state=open] svg { background: var(--mint-surface); color: var(--mint-dark); transform: rotate(180deg); }
+.faq-list button { gap: 15px; text-decoration: none; }
+.faq-list button svg { flex: 0 0 auto; width: 16px; height: 16px; padding: 2px; border: 1px solid var(--border); border-radius: 50%; transition: transform .22s ease, background .22s ease; }
+.faq-list button[data-state=open] svg { background: var(--mint-surface); color: var(--mint-dark); transform: rotate(180deg); }
 .faq-list [data-radix-accordion-content] { animation-duration: .22s; animation-timing-function: ease-out; }
 @keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media(max-width:760px) {
