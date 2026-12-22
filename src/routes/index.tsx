@@ -79,6 +79,7 @@ function Index() {
   const [enhancedPreview, setEnhancedPreview] = useState('');
   const [enhancedBlob, setEnhancedBlob] = useState<Blob | null>(null);
   const [enhanceBusy, setEnhanceBusy] = useState(false);
+  const [enhanceOpen, setEnhanceOpen] = useState(false);
   const [enhanceNotice, setEnhanceNotice] = useState('');
   const enhanceInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -210,6 +211,7 @@ function Index() {
         <div className="tool-card">
           <div className="card-heading"><div><span className="step-label">01 / SUA IMAGEM</span><h2>Vamos deixar só o essencial.</h2></div><span className="local-tag"><LockKeyhole size={12}/> Processamento local</span></div>
           <input ref={input} type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp" aria-label="Selecionar imagens" disabled={busy} onChange={event => { void addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }}/>
+          <input ref={enhanceInput} type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={event => { chooseEnhanceFile(event.target.files?.[0]); event.target.value = ''; }}/>
           <div className={`dropzone ${dragging ? 'is-dragging' : ''} ${entries.length ? 'compact' : ''}`} onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }} onDrop={event => { event.preventDefault(); setDragging(false); if (!busy) void addFiles(Array.from(event.dataTransfer.files)); }}>
             {!entries.length && <><div className="upload-art" aria-hidden="true"><div className="back-image"><FileImage/></div><div className="front-image"><ImagePlus size={32}/><span className="mini-plus">+</span></div><span className="art-spark"><Sparkles size={18}/></span></div><h3>{dragging ? 'Pode soltar. A gente cuida do resto.' : 'Arraste suas imagens para cá'}</h3><p>ou escolha os arquivos no seu dispositivo</p></>}
             <button className="button-primary" disabled={busy || !hydrated || entries.length >= MAX_BATCH_FILES} onClick={() => input.current?.click()}>{busy ? <LoaderCircle className="spin" size={17}/> : <Upload size={17}/>} {entries.length ? 'Adicionar imagens' : 'Selecionar imagens'} {!entries.length && <ArrowRight size={16}/>}</button>
@@ -222,32 +224,28 @@ function Index() {
             <button disabled={busy} className="icon-button" aria-label={`Remover ${entry.file.name}`} onClick={() => remove(entry.id)}><X size={16}/></button>
           </div>)}</div>}
           {notice && <p className="notice" role="alert">{notice}</p>}
-          {entries.length > 0 && <div className="action-bar"><div aria-live="polite">{successful.length ? <><ShieldCheck size={17}/><span>{successful.length} imagem(ns) processada(s) · {removedCount} bloco(s) removido(s){preservedCount ? ` · ${preservedCount} preservada(s)` : ''}</span></> : preservedCount ? <><ShieldCheck size={16}/><span>{preservedCount} arquivo(s) mantido(s) intactos por conter credenciais de procedência.</span></> : <><LockKeyhole size={16}/><span>Seus arquivos continuam no seu dispositivo.</span></>}</div>{pending.length > 0 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>{busy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} Remover metadados</button> : archive ? <button className="button-primary" onClick={() => save(archive, 'imagens-limpas.zip')}><ArrowDownToLine size={16}/> Baixar todas (ZIP)</button> : successful.length === 1 ? <button className="button-primary" onClick={() => { const entry = successful[0]; if (entry?.result) save(resultBlob(entry.result), cleanFilename(entry.file.name)); }}><ArrowDownToLine size={16}/> Baixar imagem limpa</button> : successful.length > 1 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>Preparar ZIP</button> : null}</div>}
+          {entries.length > 0 && <div className="action-bar"><div aria-live="polite">{successful.length ? <><ShieldCheck size={17}/><span>{successful.length} imagem(ns) processada(s) · {removedCount} bloco(s) removido(s){preservedCount ? ` · ${preservedCount} preservada(s)` : ''}</span></> : preservedCount ? <><ShieldCheck size={16}/><span>{preservedCount} arquivo(s) mantido(s) intactos por conter credenciais de procedência.</span></> : <><LockKeyhole size={16}/><span>Seus arquivos continuam no seu dispositivo.</span></>}</div><div className="action-buttons"><button className="enhance-action" disabled={enhanceBusy} onClick={() => { setEnhanceOpen(true); enhanceInput.current?.click(); }}><Sparkles size={16}/> Melhorar qualidade</button>{pending.length > 0 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>{busy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} Remover metadados</button> : archive ? <button className="button-primary" onClick={() => save(archive, 'imagens-limpas.zip')}><ArrowDownToLine size={16}/> Baixar todas (ZIP)</button> : successful.length === 1 ? <button className="button-primary" onClick={() => { const entry = successful[0]; if (entry?.result) save(resultBlob(entry.result), cleanFilename(entry.file.name)); }}><ArrowDownToLine size={16}/> Baixar imagem limpa</button> : successful.length > 1 ? <button className="button-primary" disabled={busy} onClick={() => void cleanAll()}>Preparar ZIP</button> : null}</div></div>}
+          {enhanceOpen && <div className="enhance-inline">
+            <div className="enhance-inline-heading"><div><span className="step-label">MELHORIA COM INTELIGÊNCIA ARTIFICIAL</span><h3>Melhorar qualidade da imagem</h3></div><button className="icon-button" aria-label="Fechar melhoria de imagem" onClick={() => { setEnhanceOpen(false); setEnhanceNotice(''); }}><X size={16}/></button></div>
+            {!enhanceFile ? <button className="enhance-picker" onClick={() => enhanceInput.current?.click()}><ImagePlus size={22}/><strong>Escolher imagem para melhorar</strong><span>JPG, PNG ou WebP · até 12 MB · lado maior até 1600 px</span></button> : <>
+              <div className="enhance-comparison">
+                <div><span>ORIGINAL</span><img src={enhancePreview} alt="Imagem original"/></div>
+                {enhancedPreview && <div><span>RESULTADO · 2X</span><img src={enhancedPreview} alt="Imagem melhorada em duas vezes"/></div>}
+              </div>
+              <div className="enhance-controls">
+                <button className="enhance-secondary" disabled={enhanceBusy} onClick={() => { setEnhanceFile(null); setEnhancedBlob(null); setEnhanceNotice(''); setEnhancePreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); setEnhancedPreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); enhanceInput.current?.click(); }}>Trocar imagem</button>
+                <button className="button-primary" disabled={enhanceBusy} onClick={() => void improveImage()}>{enhanceBusy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {enhanceBusy ? 'Processando...' : enhancedBlob ? 'Melhorar novamente' : 'Melhorar em 2x'}</button>
+                {enhancedBlob && <button className="enhance-secondary" onClick={() => void deliverFile(enhancedBlob, `${enhanceFile.name.replace(/\\.[^.]+$/, '')}-melhorada-2x.${enhancedBlob.type === 'image/jpeg' ? 'jpg' : enhancedBlob.type === 'image/webp' ? 'webp' : 'png'}`)}><ArrowDownToLine size={16}/> Baixar resultado</button>}
+              </div>
+            </>}
+            {enhanceNotice && <p className="enhance-notice" role="status" aria-live="polite">{enhanceNotice}</p>}
+            <p className="enhance-footnote"><LockKeyhole size={14}/> A imagem é processada no seu dispositivo. O modelo de IA é baixado de uma CDN na primeira utilização; suas fotos não são enviadas.</p>
+          </div>}
           <div className="tool-footnote"><ShieldCheck size={15}/><span>Nenhuma imagem sai do seu dispositivo. Nem por um segundo.</span></div>
         </div>
         <aside className="privacy-card"><div className="privacy-top"><span className="privacy-icon"><ShieldCheck size={26}/></span><span className="tiny-label">PRIVACIDADE POR PADRÃO</span></div><h2>A foto é sua.<br/>Os dados também.</h2><p>Uma imagem pode revelar onde você esteve, quando foi tirada e até qual dispositivo usou.</p><div className="privacy-items"><div><MapPin size={18}/><span><strong>Localização GPS</strong><small>Coordenadas e lugares</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><FileImage size={18}/><span><strong>Dados EXIF</strong><small>Câmera, data e dispositivo</small></span><span className="removed-mark">Removido <Check size={11}/></span></div><div><Layers size={18}/><span><strong>XMP e IPTC</strong><small>Autoria e informações incorporadas</small></span><span className="removed-mark">Quando compatíveis</span></div><div><ShieldCheck size={18}/><span><strong>Credenciais C2PA</strong><small>Registros de procedência</small></span><span className="removed-mark">Preservadas</span></div></div><div className="preserved"><CheckCheck size={18}/><span><strong>Qualidade original preservada</strong><small>Sem recompactar. Sem alterar os pixels.</small></span></div><button onClick={() => setPrivacy(true)} className="text-link">Entenda como protegemos seus arquivos <ArrowRight size={14}/></button></aside>
       </section>
 
-      <section className="enhance-section" id="melhorar" aria-labelledby="enhance-title">
-        <div className="enhance-heading">
-          <span className="enhance-icon"><Sparkles size={22}/></span>
-          <div><span className="step-label">FERRAMENTA EXTRA · INTELIGÊNCIA ARTIFICIAL</span><h2 id="enhance-title">Melhore a qualidade da imagem.</h2><p>Aumente a resolução em 2x com super-resolução por IA, direto no navegador.</p></div>
-        </div>
-        <input ref={enhanceInput} type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={event => { chooseEnhanceFile(event.target.files?.[0]); event.target.value = ''; }}/>
-        {!enhanceFile ? <button className="enhance-picker" onClick={() => enhanceInput.current?.click()}><ImagePlus size={24}/><strong>Escolher uma imagem</strong><span>JPG, PNG ou WebP · até 12 MB · lado maior até 1600 px</span></button> : <>
-          <div className="enhance-comparison">
-            <div><span>ORIGINAL</span><img src={enhancePreview} alt="Imagem original"/></div>
-            {enhancedPreview && <div><span>RESULTADO · 2X</span><img src={enhancedPreview} alt="Imagem melhorada em duas vezes"/></div>}
-          </div>
-          <div className="enhance-controls">
-            <button className="enhance-secondary" disabled={enhanceBusy} onClick={() => { setEnhanceFile(null); setEnhanceBlob(null); setEnhanceNotice(''); setEnhancePreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); setEnhancedPreview(previous => { if (previous) URL.revokeObjectURL(previous); return ''; }); }}>Trocar imagem</button>
-            <button className="button-primary" disabled={enhanceBusy} onClick={() => void improveImage()}>{enhanceBusy ? <LoaderCircle className="spin" size={16}/> : <Sparkles size={16}/>} {enhanceBusy ? 'Processando...' : enhancedBlob ? 'Melhorar novamente' : 'Melhorar em 2x'}</button>
-            {enhancedBlob && <button className="enhance-secondary" onClick={() => void deliverFile(enhancedBlob, `${enhanceFile.name.replace(/\\.[^.]+$/, '')}-melhorada-2x.${enhancedBlob.type === 'image/jpeg' ? 'jpg' : enhancedBlob.type === 'image/webp' ? 'webp' : 'png'}`)}><ArrowDownToLine size={16}/> Baixar resultado</button>}
-          </div>
-        </>}
-        {enhanceNotice && <p className="enhance-notice" role="status" aria-live="polite">{enhanceNotice}</p>}
-        <p className="enhance-footnote"><LockKeyhole size={14}/> A imagem é processada no seu dispositivo. O modelo de IA é baixado de uma CDN na primeira utilização; suas fotos não são enviadas.</p>
-      </section>
       <div className="trust-strip"><span><LockKeyhole size={17}/> Seus arquivos não são armazenados</span><span><Code2 size={17}/> Tecnologia de código aberto</span><span><ShieldCheck size={17}/> Feito para sua privacidade</span></div>
       <section className="security-section" id="seguranca" aria-labelledby="security-title">
         <div className="security-heading"><span className="security-mark"><ShieldCheck size={25}/></span><div><span className="step-label">CAMADA DE PROTEÇÃO</span><h2 id="security-title">Segurança desde a primeira imagem.</h2><p>Controles aplicados para reduzir riscos durante o processamento.</p></div></div>
