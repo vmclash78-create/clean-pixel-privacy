@@ -211,19 +211,10 @@ footer { margin: 0 64px; padding: 26px 0 30px; border-top: 1px solid var(--borde
 /* Pixel Foundry — editorial product interface */
 :root {
   --background: #f5f5f2;
-  --foreground: #171b22;
   --card: #ffffff;
-  --primary: #2457d6;
-  --primary-foreground: #ffffff;
-  --secondary: #eeefec;
+  --foreground: #171b22;
   --muted-foreground: #686e78;
-  --accent: #e8edf9;
   --border: #d9dcd8;
-  --mint-surface: var(--accent-surface);
-  --mint-dark: var(--accent);
-  --lime: #dce6ff;
-  --destructive: #b42318;
-  --shadow: rgb(20 30 50 / .035);
   --accent: #2457d6;
   --accent-surface: #edf1fa;
   --highlight: #cbd8fa;
@@ -241,6 +232,14 @@ footer { margin: 0 64px; padding: 26px 0 30px; border-top: 1px solid var(--borde
   --dropzone-dot: #d9dfe9;
   --accent-pressed: #2457d6;
   --accent-pressed-hover: #1946b6;
+  --primary: var(--accent);
+  --primary-foreground: #ffffff;
+  --secondary: #eeefec;
+  --mint-surface: var(--accent-surface);
+  --mint-dark: var(--accent);
+  --lime: #dce6ff;
+  --destructive: #b42318;
+  --shadow: rgb(20 30 50 / .035);
 }
 @theme inline {
   --font-sans: 'Instrument Sans', sans-serif;
@@ -505,35 +504,35 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
   :root {
     color-scheme: dark;
     --background: #17191d;
-    --card: var(--card);
+    --card: #202329;
     --foreground: #f1f3f6;
-    --muted-foreground: var(--muted-foreground);
-    --border: var(--border);
-    --accent: var(--accent);
-    --accent-surface: var(--accent-surface);
-    --highlight: var(--highlight);
-    --accent-hover: var(--brand-foreground);
+    --muted-foreground: #b0b7c2;
+    --border: #373d47;
+    --accent: #91adff;
+    --accent-surface: #252b35;
+    --highlight: #34425e;
+    --accent-hover: #a9beff;
     --surface-soft: #242830;
-    --surface-muted: var(--surface-muted);
-    --border-strong: var(--border-strong);
-    --border-subtle: var(--border-subtle);
-    --text-secondary: var(--text-secondary);
-    --text-tertiary: var(--text-tertiary);
-    --brand-surface: var(--brand-surface);
-    --brand-foreground: var(--brand-foreground);
-    --dropzone-surface: var(--dropzone-surface);
-    --dropzone-drag: var(--dropzone-drag);
-    --dropzone-dot: var(--border);
-    --accent-pressed: var(--accent-pressed);
-    --accent-pressed-hover: var(--accent-pressed-hover);
-    --destructive: var(--destructive);
-    --shadow: rgb(0 0 0 / .2);
+    --surface-muted: #292d34;
+    --border-strong: #697487;
+    --border-subtle: #414752;
+    --text-secondary: #c0c8d6;
+    --text-tertiary: #a6afbd;
+    --brand-surface: #2b3548;
+    --brand-foreground: #a9beff;
+    --dropzone-surface: #242830;
+    --dropzone-drag: #303b52;
+    --dropzone-dot: #414752;
+    --accent-pressed: #315bc5;
+    --accent-pressed-hover: #3c62c4;
     --primary: var(--accent-pressed);
-    --primary-foreground: var(--card);
+    --primary-foreground: #ffffff;
     --secondary: var(--surface-muted);
     --mint-dark: var(--accent);
     --mint-surface: var(--accent-surface);
     --lime: var(--highlight);
+    --destructive: #ff8982;
+    --shadow: rgb(0 0 0 / .2);
   }
 }
 
