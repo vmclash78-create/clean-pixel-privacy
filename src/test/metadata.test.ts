@@ -68,6 +68,14 @@ describe('local metadata cleaning', () => {
   it('rejects unsupported formats even when the extension claims PNG', () => {
     expect(() => inspectImage(ascii('GIF89a'))).toThrow('Formato não suportado');
   });
+  it('rejects a file whose bytes do not match a supported image signature', () => {
+    const fakePng = concat(ascii('NOTPNG!!'), new Uint8Array(24));
+    expect(() => inspectImage(fakePng)).toThrow('Arquivo inválido');
+  });
+  it('accepts a valid WebP RIFF signature for inspection', () => {
+    const validWebp = riff(webpChunk('VP8 ', new Uint8Array([1, 2, 3, 4])));
+    expect(() => inspectImage(validWebp)).not.toThrow();
+  });
   it('rejects truncated supported files with a readable error', () => {
     expect(() => inspectImage(new Uint8Array([255,216,255,225,0,255]))).toThrow('danificado');
   });
