@@ -20,8 +20,8 @@ async function getServerEntry(): Promise<ServerEntry> {
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
-  if (response.status < 500) return response;
+function applySecurityHeaders(response: Response): Response {\n  const headers = new Headers(response.headers);\n  headers.set('X-Content-Type-Options', 'nosniff');\n  headers.set('X-Frame-Options', 'DENY');\n  headers.set('Referrer-Policy', 'no-referrer');\n  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');\n  headers.set('Cross-Origin-Opener-Policy', 'same-origin');\n  headers.set('Cross-Origin-Resource-Policy', 'same-origin');\n  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });\n}\n\nasync function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+  if (response.status < 500) return applySecurityHeaders(response);
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
 
