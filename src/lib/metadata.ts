@@ -10,6 +10,65 @@ export type ImageInspection = {
   provenance: boolean;
 };
 
+function containsAscii(bytes: Uint8Array, value: string) {
+  const needle = new Uint8Array([...value].map(char => char.charCodeAt(0)));
+  outer: for (let i = 0; i <= bytes.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) if (bytes[i + j] !== needle[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+
+function hasEmbeddedProvenance(bytes: Uint8Array, metadata: ReturnType<typeof listMetadata>) {
+  if (metadata.some(segment => /c2pa|cabx|app11|jumbf/i.test(segment.kind))) return true;
+
+  // PNG: C2PA is carried by a caBX chunk.
+  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (pngSignature.every((value, index) => bytes[index] === value)) {
+    let offset = 8;
+    while (offset + 12 <= bytes.length) {
+      const length = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0);
+      const kind = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+      if (kind === 'caBX') return true;
+      if (['tEXt', 'zTXt', 'iTXt'].includes(kind)
+        && containsAscii(bytes.subarray(offset + 8, Math.min(bytes.length, offset + 8 + length)), 'c2pa')) return true;
+      offset += 12 + length;
+      if (kind === 'IEND') break;
+    }
+  }
+
+  // WebP: C2PA uses a RIFF chunk named C2PA.
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF'
+    && String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP') {
+    let offset = 12;
+    while (offset + 8 <= bytes.length) {
+      const kind = String.fromCharCode(...bytes.subarray(offset, offset + 4));
+      const length = new DataView(bytes.buffer, bytes.byteOffset + offset + 4, 4).getUint32(0, true);
+      if (kind === 'C2PA') return true;
+      offset += 8 + length + (length % 2);
+    }
+  }
+
+  // JPEG: C2PA manifests are JUMBF payloads in APP11 segments.
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
+      while (bytes[offset] === 0xff) offset++;
+      const marker = bytes[offset++];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (offset + 2 > bytes.length) break;
+      const length = (bytes[offset] << 8) | bytes[offset + 1];
+      if (length < 2 || offset + length > bytes.length) break;
+      if (marker === 0xeb) {
+        const payload = bytes.subarray(offset + 2, offset + length);
+        if (containsAscii(payload, 'jumb') || containsAscii(payload, 'c2pa')) return true;
+      }
+      offset += length;
+    }
+  }
+  return false;
+}
+
 function validateImageSignature(bytes: Uint8Array) {
   const starts = (signature: number[]) => signature.every((value, index) => bytes[index] === value);
   const isJpeg = starts([0xff, 0xd8, 0xff]);
@@ -29,7 +88,7 @@ export function inspectImage(bytes: Uint8Array, size = bytes.byteLength): ImageI
     const metadata = listMetadata(bytes);
     // C2PA/Content Credentials are embedded metadata too. Remove them from the
     // downloadable copy just like EXIF/XMP; the original File is never modified.
-    const provenance = metadata.some(segment => /c2pa|cabx|app11|jumbf/i.test(segment.kind));
+    const provenance = hasEmbeddedProvenance(bytes, metadata);
     const result = stripMetadata(bytes);
     const dimensions = result.format === 'jpeg'
       ? readJpegDimensions(bytes)
