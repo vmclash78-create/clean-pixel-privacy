@@ -24,6 +24,7 @@ function validateImageSignature(bytes: Uint8Array) {
 
 export function inspectImage(bytes: Uint8Array, size = bytes.byteLength): ImageInspection {
   if (size > MAX_FILE_SIZE) throw new Error('Esta imagem ultrapassa o limite de 50 MB.');
+  validateImageSignature(bytes);
   try {
     const metadata = listMetadata(bytes);
     // C2PA/Content Credentials are provenance records. Never strip or alter a file
