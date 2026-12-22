@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { hasMetadata } from 'metadata-remover';
+import { cleanFilename, inspectImage, MAX_FILE_SIZE, resultBlob } from '@/lib/metadata';
+
+const concat = (...parts: Uint8Array[]) => new Uint8Array(parts.flatMap(part => [...part]));
+const ascii = (text: string) => new Uint8Array([...text].map(char => char.charCodeAt(0)));
+const jpegSegment = (marker: number, data: Uint8Array) => concat(new Uint8Array([255, marker, (data.length + 2) >> 8, (data.length + 2) & 255]), data);
+const pngChunk = (kind: string, data: Uint8Array) => {
+  const size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, data.length);
+  return concat(size, ascii(kind), data, new Uint8Array(4));
+};
+const webpChunk = (kind: string, data: Uint8Array) => {
+  const size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, data.length, true);
+  return concat(ascii(kind), size, data, data.length % 2 ? new Uint8Array(1) : new Uint8Array(0));
+};
+const riff = (...chunks: Uint8Array[]) => {
+  const payload = concat(ascii('WEBP'), ...chunks);
+  const size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, payload.length, true);
+  return concat(ascii('RIFF'), size, payload);
+};
+
+describe('local metadata cleaning', () => {
+  it('removes JPEG EXIF while keeping the encoded image and ICC bytes unchanged', () => {
+    const start = new Uint8Array([255,216]);
+    const icc = jpegSegment(226, ascii('ICC_PROFILE'));
+    const tail = new Uint8Array([255,218,0,2,10,20,30,255,217]);
+    const original = concat(start, icc, jpegSegment(225, ascii('Exif\0\0GPS')), tail);
+    const copy = original.slice();
+    const { result, metadata } = inspectImage(original);
+    expect(metadata[0]?.kind).toBe('APP1 (Exif)');
+    expect(result.cleaned).toEqual(concat(start, icc, tail));
+    expect(hasMetadata(result.cleaned)).toBe(false);
+    expect(result.lossless).toBe(true);
+    expect(original).toEqual(copy);
+    expect(resultBlob(result).type).toBe('image/jpeg');
+  });
+  it('removes PNG text and C2PA while preserving dimensions and IDAT bytes', () => {
+    const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const header = new Uint8Array(13); const view = new DataView(header.buffer); view.setUint32(0, 80); view.setUint32(4, 60); header[8] = 8; header[9] = 2;
+    const ihdr = pngChunk('IHDR', header); const pixels = pngChunk('IDAT', new Uint8Array([3,1,4,1,5])); const end = pngChunk('IEND', new Uint8Array());
+    const original = concat(signature, ihdr, pngChunk('tEXt', ascii('Author\0Private')), pngChunk('caBX', ascii('provenance')), pixels, end);
+    const { result, dimensions } = inspectImage(original);
+    expect(result.cleaned).toEqual(concat(signature, ihdr, pixels, end));
+    expect(result.removed.map(segment => segment.kind)).toEqual(['tEXt', 'caBX']);
+    expect(dimensions).toEqual({ width: 80, height: 60 });
+    expect(hasMetadata(result.cleaned)).toBe(false);
+  });
+  it('removes WebP EXIF and XMP, repairs RIFF size, and keeps VP8 payload unchanged', () => {
+    const vp8 = webpChunk('VP8 ', new Uint8Array([1,2,3,4]));
+    const original = riff(vp8, webpChunk('EXIF', ascii('GPS')), webpChunk('XMP ', ascii('Author')));
+    const { result } = inspectImage(original);
+    expect(result.cleaned).toEqual(riff(vp8));
+    expect(result.removed).toHaveLength(2);
+    expect(hasMetadata(result.cleaned)).toBe(false);
+  });
+  it('rejects unsupported formats even when the extension claims PNG', () => {
+    expect(() => inspectImage(ascii('GIF89a'))).toThrow('Formato não suportado');
+  });
+  it('rejects truncated supported files with a readable error', () => {
+    expect(() => inspectImage(new Uint8Array([255,216,255,225,0,255]))).toThrow('danificado');
+  });
+  it('rejects files over 50 MB before processing', () => {
+    expect(() => inspectImage(new Uint8Array(), MAX_FILE_SIZE + 1)).toThrow('50 MB');
+  });
+  it('names the clean copy without changing the original extension', () => {
+    expect(cleanFilename('minha.foto.JPG')).toBe('minha.foto-limpa.JPG');
+    expect(cleanFilename('imagem')).toBe('imagem-limpa');
+  });
+});

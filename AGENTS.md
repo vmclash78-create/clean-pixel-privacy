@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Use TanStack Start with the original `metadata-remover` npm package for binary-level image cleaning; it is browser-safe and preserves encoded pixels.
+- Keep user-image inspection and processing entirely in browser memory, with no upload or persistent storage; a privacy utility must not retain images.
+- Use `src/lib/metadata.ts` for shared validation and delivery helpers and `src/test` for their tests; keeping the rules outside route modules makes them independently testable.

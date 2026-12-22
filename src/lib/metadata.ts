@@ -1,0 +1,49 @@
+import { CorruptFileError, UnsupportedFormatError, stripMetadata, listMetadata, readJpegDimensions, readPngDimensions, type StripResult } from 'metadata-remover';
+
+export const MAX_FILE_SIZE = 50 * 1024 * 1024;
+export const MAX_BATCH_FILES = 20;
+export function inspectImage(bytes: Uint8Array, size = bytes.byteLength) {
+  if (size > MAX_FILE_SIZE) throw new Error('Esta imagem ultrapassa o limite de 50 MB.');
+  try {
+    const metadata = listMetadata(bytes);
+    const result = stripMetadata(bytes);
+    const dimensions = result.format === 'jpeg' ? readJpegDimensions(bytes) : result.format === 'png' ? readPngDimensions(bytes) : null;
+    return { metadata, result, dimensions };
+  } catch (error) {
+    if (error instanceof UnsupportedFormatError) throw new Error('Formato não suportado. Escolha uma imagem JPG, PNG ou WebP.');
+    if (error instanceof CorruptFileError) throw new Error('Não foi possível ler esta imagem. O arquivo pode estar danificado.');
+    throw error;
+  }
+}
+export function cleanFilename(name: string) {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? `${name.slice(0, dot)}-limpa${name.slice(dot)}` : `${name}-limpa`;
+}
+export function resultBlob(result: StripResult) {
+  const copy = new Uint8Array(result.cleaned.byteLength);
+  copy.set(result.cleaned);
+  return new Blob([copy.buffer], { type: `image/${result.format}` });
+}
+export function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+}
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+export async function deliverFile(blob: Blob, filename: string) {
+  const file = new File([blob], filename, { type: blob.type });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: filename }); return; }
+    catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; }
+  }
+  downloadBlob(blob, filename);
+}
