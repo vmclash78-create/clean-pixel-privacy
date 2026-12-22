@@ -502,7 +502,6 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
 /* System appearance: dark mode changes semantic tokens only. */
 @media (prefers-color-scheme: dark) {
   :root {
-    color-scheme: dark;
     --background: #17191d;
     --card: #202329;
     --foreground: #f1f3f6;
