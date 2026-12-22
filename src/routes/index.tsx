@@ -316,7 +316,7 @@ function Index() {
   return <div className="app-shell">
     <header className="site-header">
       <a href="#" className="brand" aria-label="Pixel Foundry, by Source Foundry"><span className="brand-symbol"><ScanLine size={24} strokeWidth={2.2} /></span><span>pixel<span className="brand-light">foundry</span><span className="brand-dot">.</span></span></a>
-      <nav aria-label="Navegação principal"><a className="nav-active" href="#ferramenta">Ferramenta</a><a href="#seguranca">Segurança</a><a href="#como-funciona">Como funciona</a><button onClick={() => setPrivacy(true)}>Privacidade <ArrowRight size={14}/></button></nav>
+      <nav aria-label="Navegação principal"><a className="nav-active" href="#ferramenta">Ferramenta</a><a href="#editor">Estúdio</a><a href="#seguranca">Segurança</a><a href="#como-funciona">Como funciona</a><button onClick={() => setPrivacy(true)}>Privacidade <ArrowRight size={14}/></button></nav>
       <span className="header-status"><span className="status-dot"/> 100% no seu navegador</span>
     </header>
     <main>
