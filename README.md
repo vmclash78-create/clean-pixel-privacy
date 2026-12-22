@@ -1,4 +1,4 @@
-# Imagem Limpa
+# Pixel Foundry — by Source Foundry
 
 Ferramenta de privacidade para imagens JPG/JPEG, PNG e WebP. A inspeção e o processamento acontecem localmente no navegador; os arquivos não são enviados para um servidor.
 
@@ -12,7 +12,7 @@ Ferramenta de privacidade para imagens JPG/JPEG, PNG e WebP. A inspeção e o pr
 
 A implementação de baixo nível utiliza o pacote npm `metadata-remover`. O nome da dependência é detalhe técnico e não é exibido como crédito na interface.
 
-## Aplicação
+## Marca\n\nProduto da família Source Foundry.\n\n## Aplicação
 
 - Aplicação publicada: https://clean-pixel-privacy.lovable.app
 - Projeto Lovable: https://lovable.dev/projects/c75dadb9-517e-4e6d-8fd5-5a62b6465861
