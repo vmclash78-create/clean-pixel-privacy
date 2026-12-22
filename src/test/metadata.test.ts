@@ -34,16 +34,28 @@ describe('local metadata cleaning', () => {
     expect(original).toEqual(copy);
     expect(resultBlob(result).type).toBe('image/jpeg');
   });
-  it('removes PNG text and C2PA while preserving dimensions and IDAT bytes', () => {
+  it('preserves a PNG containing C2PA provenance byte-for-byte', () => {
     const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
     const header = new Uint8Array(13); const view = new DataView(header.buffer); view.setUint32(0, 80); view.setUint32(4, 60); header[8] = 8; header[9] = 2;
     const ihdr = pngChunk('IHDR', header); const pixels = pngChunk('IDAT', new Uint8Array([3,1,4,1,5])); const end = pngChunk('IEND', new Uint8Array());
     const original = concat(signature, ihdr, pngChunk('tEXt', ascii('Author\0Private')), pngChunk('caBX', ascii('provenance')), pixels, end);
-    const { result, dimensions } = inspectImage(original);
-    expect(result.cleaned).toEqual(concat(signature, ihdr, pixels, end));
-    expect(result.removed.map(segment => segment.kind)).toEqual(['tEXt', 'caBX']);
+    const copy = original.slice();
+    const inspected = inspectImage(original);
+    expect(inspected.provenance).toBe(true);
+    expect(inspected.result).toBeNull();
+    expect(inspected.metadata.some(segment => /caBX/i.test(segment.kind))).toBe(true);
+    expect(original).toEqual(copy);
+  });
+  it('removes ordinary PNG text metadata when no provenance credentials are present', () => {
+    const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const header = new Uint8Array(13); const view = new DataView(header.buffer); view.setUint32(0, 80); view.setUint32(4, 60); header[8] = 8; header[9] = 2;
+    const ihdr = pngChunk('IHDR', header); const pixels = pngChunk('IDAT', new Uint8Array([3,1,4,1,5])); const end = pngChunk('IEND', new Uint8Array());
+    const original = concat(signature, ihdr, pngChunk('tEXt', ascii('Author\0Private')), pixels, end);
+    const { result, dimensions, provenance } = inspectImage(original);
+    expect(provenance).toBe(false);
+    expect(result?.cleaned).toEqual(concat(signature, ihdr, pixels, end));
     expect(dimensions).toEqual({ width: 80, height: 60 });
-    expect(hasMetadata(result.cleaned)).toBe(false);
+    expect(hasMetadata(result!.cleaned)).toBe(false);
   });
   it('removes WebP EXIF and XMP, repairs RIFF size, and keeps VP8 payload unchanged', () => {
     const vp8 = webpChunk('VP8 ', new Uint8Array([1,2,3,4]));
