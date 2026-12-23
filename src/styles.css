@@ -915,3 +915,56 @@ h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size
 .faq-list div[data-state] {
   font-weight: 400;
 }
+
+
+/* Final mobile viewport sizing: prevent header and content overflow at 320–430px. */
+@media (max-width: 760px) {
+  html, body, #root { width: 100%; max-width: 100%; overflow-x: hidden; }
+  .app-shell { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+  .site-header {
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: 66px;
+    margin-left: 16px;
+    margin-right: 16px;
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .site-header .brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 6px;
+    font-size: clamp(17px, 5vw, 21px);
+    letter-spacing: -0.8px;
+    white-space: nowrap;
+  }
+  .site-header .brand-symbol { flex: 0 0 30px; width: 30px; height: 30px; }
+  .site-header nav { display: none; }
+  .header-tools { flex: 0 0 auto; min-width: 0; gap: 0; }
+  .theme-control { gap: 0; }
+  .theme-control > span, .header-status { display: none; }
+  .theme-control select {
+    box-sizing: border-box;
+    width: 100px;
+    max-width: 28vw;
+    min-height: 34px;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  main { width: auto; min-width: 0; margin-left: 16px; margin-right: 16px; }
+  .intro { min-width: 0; }
+  .intro h1 { font-size: clamp(42px, 11.5vw, 54px); line-height: 1.02; letter-spacing: -2px; overflow-wrap: normal; }
+  .intro > p { max-width: 100%; line-height: 1.65; }
+  .workspace, .tool-card, .privacy-card, .security-section, .faq-section { min-width: 0; max-width: 100%; }
+  .dropzone { box-sizing: border-box; width: auto; max-width: calc(100% - 28px); }
+  .site-footer { margin-left: 16px; margin-right: 16px; }
+}
+@media (max-width: 360px) {
+  .site-header { margin-left: 12px; margin-right: 12px; }
+  .site-header .brand { font-size: 17px; }
+  .site-header .brand-symbol { flex-basis: 27px; width: 27px; height: 27px; }
+  .theme-control select { width: 88px; max-width: 27vw; }
+  main { margin-left: 12px; margin-right: 12px; }
+  .intro h1 { font-size: 42px; }
+}
