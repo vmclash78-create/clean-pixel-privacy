@@ -832,3 +832,42 @@ h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size
 .dark .file-row strong, .dark .clean-options strong, .dark .privacy-card strong, .dark .batch-summary strong { color:var(--foreground); }
 .dark .file-row span, .dark .clean-options small, .dark .privacy-card small, .dark .batch-summary span { color:var(--text-secondary); }
 @media (max-width:760px) { .header-tools { gap:8px; } .theme-control span { display:none; } .header-status { display:none; } }
+
+
+/* Typography alignment: match the editorial headings used in the lower sections. */
+.card-heading h2,
+.privacy-card h2,
+.section-heading h2,
+.faq-section h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.55px;
+}
+.card-heading h2 { font-size: 21px; line-height: 1.3; margin-top: 0; }
+.privacy-card h2 { font-size: 30px; line-height: 1.2; letter-spacing: -0.7px; }
+.section-heading h2 { font-size: 26px; line-height: 1.25; }
+.faq-section h2 { font-size: 28px; line-height: 1.3; }
+.dropzone h3 {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.2px;
+}
+.clean-options legend,
+.clean-options strong,
+.file-info strong,
+.batch-summary strong,
+.steps-grid h3,
+.faq-list button {
+  font-weight: 500;
+}
+.dropzone > p,
+.privacy-card > p,
+.clean-options small,
+.clean-options p,
+.file-info > span,
+.metadata-status,
+.photo-facts > div > span,
+.faq-list div[data-state] {
+  font-weight: 400;
+}
