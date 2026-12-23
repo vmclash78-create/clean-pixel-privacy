@@ -57,7 +57,7 @@ function hasEmbeddedProvenance(bytes: Uint8Array, metadata: ReturnType<typeof li
       const marker = bytes[offset++];
       if (marker === 0xda || marker === 0xd9) break;
       if (offset + 2 > bytes.length) break;
-      const length = (bytes[offset] << 8) | bytes[offset + 1];
+      const length = ((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0);
       if (length < 2 || offset + length > bytes.length) break;
       if (marker === 0xeb) {
         const payload = bytes.subarray(offset + 2, offset + length);
@@ -143,4 +143,106 @@ export async function deliverFile(blob: Blob, filename: string) {
     }
   }
   downloadBlob(blob, filename);
+}
+
+export type MetadataGroup = 'exif' | 'text' | 'provenance';
+export const METADATA_GROUPS: { id: MetadataGroup; label: string; description: string }[] = [
+  { id: 'exif', label: 'Localização, câmera e data', description: 'Bloco EXIF completo, incluindo GPS e orientação.' },
+  { id: 'text', label: 'Autoria e informações extras', description: 'XMP, IPTC, comentários e textos incorporados.' },
+  { id: 'provenance', label: 'Credenciais de origem', description: 'Manifestos C2PA incorporados; não altera marcas nos pixels.' },
+];
+export function metadataGroup(kind: string): MetadataGroup {
+  if (/c2pa|cabx|app11|jumbf/i.test(kind)) return 'provenance';
+  if (/exif|exif/i.test(kind)) return 'exif';
+  return 'text';
+}
+
+/** Select whole metadata blocks, never rewrite image pixels or EXIF fields. */
+export function cleanSelected(bytes: Uint8Array, groups: MetadataGroup[]): StripResult {
+  const inspected = inspectImage(bytes);
+  const full = inspected.result!;
+  if (METADATA_GROUPS.every(group => groups.includes(group.id))) return full;
+  const selected = new Set(groups);
+  const parts: Uint8Array[] = [];
+  const removed: StripResult['removed'] = [];
+  let metadataIndex = 0;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = full.format === 'jpeg' ? 2 : full.format === 'png' ? 8 : 12;
+  parts.push(bytes.subarray(0, offset));
+  while (offset < bytes.length) {
+    let end: number;
+    let candidate = false;
+    if (full.format === 'jpeg') {
+      let markerOffset = offset;
+      while (bytes[markerOffset + 1] === 255) markerOffset++;
+      const marker = bytes[markerOffset + 1] ?? 0;
+      if (marker === 0xda) { parts.push(bytes.subarray(offset)); break; }
+      const standalone = marker === 0xd8 || marker === 0xd9 || marker === 1 || (marker >= 0xd0 && marker <= 0xd7);
+      end = standalone ? markerOffset + 2 : markerOffset + 2 + view.getUint16(markerOffset + 2);
+      candidate = [0xe1, 0xeb, 0xed, 0xfe].includes(marker);
+    } else if (full.format === 'png') {
+      const kind = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+      end = offset + 12 + view.getUint32(offset);
+      candidate = ['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'caBX'].includes(kind);
+    } else {
+      const kind = String.fromCharCode(...bytes.subarray(offset, offset + 4));
+      const size = view.getUint32(offset + 4, true);
+      end = offset + 8 + size + size % 2;
+      candidate = ['EXIF', 'XMP ', 'C2PA'].includes(kind);
+    }
+    if (end <= offset || end > bytes.length) throw new Error('Arquivo danificado.');
+    const segment = candidate ? inspected.metadata[metadataIndex++] : undefined;
+    if (segment && selected.has(metadataGroup(segment.kind))) removed.push(segment);
+    else parts.push(bytes.subarray(offset, end));
+    offset = end;
+  }
+  const cleaned = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+  let cursor = 0;
+  for (const part of parts) { cleaned.set(part, cursor); cursor += part.length; }
+  if (full.format === 'webp') {
+    new DataView(cleaned.buffer).setUint32(4, cleaned.length - 8, true);
+    let start = 12;
+    while (start + 8 <= cleaned.length) {
+      const kind = String.fromCharCode(...cleaned.subarray(start, start + 4));
+      const size = new DataView(cleaned.buffer).getUint32(start + 4, true);
+      if (kind === 'VP8X' && size >= 1) {
+        let mask = 0;
+        if (removed.some(segment => /EXIF/.test(segment.kind))) mask |= 8;
+        if (removed.some(segment => /XMP/.test(segment.kind))) mask |= 4;
+        cleaned[start + 8] = (cleaned[start + 8] ?? 0) & ~mask;
+      }
+      start += 8 + size + size % 2;
+    }
+  }
+  return { format: full.format, cleaned, removed, lossless: true };
+}
+
+export type PhotoFacts = { label: string; value: string }[];
+export function readableFacts(tags: Record<string, unknown> | undefined): PhotoFacts {
+  if (!tags) return [];
+  const facts: PhotoFacts = [];
+  const text = (value: unknown) => typeof value === 'string' ? value.trim().slice(0, 500) : '';
+  const device = [text(tags['Make']), text(tags['Model'])].filter(Boolean).join(' ');
+  if (device) facts.push({ label: 'Câmera ou celular', value: device });
+  const date = tags['DateTimeOriginal'] ?? tags['CreateDate'] ?? tags['ModifyDate'];
+  if (date instanceof Date && !Number.isNaN(date.getTime())) facts.push({ label: 'Data registrada', value: date.toLocaleString('pt-BR') });
+  else if (text(date)) facts.push({ label: 'Data registrada', value: text(date) });
+  const latitude = tags['latitude']; const longitude = tags['longitude'];
+  if (typeof latitude === 'number' && typeof longitude === 'number' && Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
+    facts.push({ label: 'Localização GPS', value: `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` });
+  }
+  const author = text(tags['Artist']) || text(tags['Creator']) || text(tags['By-line']);
+  if (author) facts.push({ label: 'Autoria', value: author });
+  const software = text(tags['Software']) || text(tags['CreatorTool']);
+  if (software) facts.push({ label: 'Programa usado', value: software });
+  const copyright = text(tags['Copyright']);
+  if (copyright) facts.push({ label: 'Direitos autorais', value: copyright });
+  return facts;
+}
+export async function readPhotoFacts(bytes: Uint8Array): Promise<{ facts: PhotoFacts; failed: boolean }> {
+  try {
+    const exifr = await import('exifr');
+    const tags = await exifr.parse(bytes, { tiff: true, xmp: true, iptc: true, icc: false, jfif: false }) as Record<string, unknown> | undefined;
+    return { facts: readableFacts(tags), failed: false };
+  } catch { return { facts: [], failed: true }; }
 }

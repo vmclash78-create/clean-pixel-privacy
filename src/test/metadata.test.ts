@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasMetadata } from 'metadata-remover';
-import { cleanFilename, inspectImage, MAX_FILE_SIZE, resultBlob } from '@/lib/metadata';
+import { cleanFilename, cleanSelected, metadataGroup, readableFacts, inspectImage, MAX_FILE_SIZE, resultBlob } from '@/lib/metadata';
 
 const concat = (...parts: Uint8Array[]) => new Uint8Array(parts.flatMap(part => [...part]));
 const ascii = (text: string) => new Uint8Array([...text].map(char => char.charCodeAt(0)));
@@ -63,9 +63,9 @@ describe('local metadata cleaning', () => {
     const vp8 = webpChunk('VP8 ', new Uint8Array([1,2,3,4]));
     const original = riff(vp8, webpChunk('EXIF', ascii('GPS')), webpChunk('XMP ', ascii('Author')));
     const { result } = inspectImage(original);
-    expect(result.cleaned).toEqual(riff(vp8));
+    expect(result!.cleaned).toEqual(riff(vp8));
     expect(result!.removed).toHaveLength(2);
-    expect(hasMetadata(result.cleaned)).toBe(false);
+    expect(hasMetadata(result!.cleaned)).toBe(false);
   });
   it('rejects unsupported formats even when the extension claims PNG', () => {
     expect(() => inspectImage(ascii('GIF89a'))).toThrow('formato não suportado');
@@ -87,5 +87,57 @@ describe('local metadata cleaning', () => {
   it('names the clean copy without changing the original extension', () => {
     expect(cleanFilename('minha.foto.JPG')).toBe('minha.foto-limpa.JPG');
     expect(cleanFilename('imagem')).toBe('imagem-limpa');
+  });
+});
+
+describe('selective cleaning and readable values', () => {
+  it('removes EXIF/GPS together and preserves unselected JPEG authorship and encoded pixels', () => {
+    const start = new Uint8Array([255,216]);
+    const exif = jpegSegment(225, ascii('Exif\0\0GPS'));
+    const author = jpegSegment(237, ascii('Photoshop author'));
+    const tail = new Uint8Array([255,218,0,2,10,20,30,255,217]);
+    const original = concat(start, exif, author, tail);
+    const result = cleanSelected(original, ['exif']);
+    expect(result.cleaned).toEqual(concat(start, author, tail));
+    expect(result.removed.map(segment => segment.kind)).toEqual(['APP1 (Exif)']);
+    expect(metadataGroup(result.removed[0]!.kind)).toBe('exif');
+  });
+  it('keeps JPEG byte-identical when no groups are selected', () => {
+    const original = concat(new Uint8Array([255,216]), jpegSegment(225, ascii('Exif\0\0GPS')), new Uint8Array([255,218,0,2,10,20,30,255,217]));
+    expect(cleanSelected(original, []).cleaned).toEqual(original);
+    expect(cleanSelected(original, []).removed).toEqual([]);
+  });
+  it('removes PNG texts without removing EXIF or changing pixel chunks', () => {
+    const signature = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const exif = pngChunk('eXIf', ascii('GPS'));
+    const pixels = pngChunk('IDAT', new Uint8Array([3,1,4,1,5]));
+    const original = concat(signature, exif, pngChunk('tEXt', ascii('Author\0Private')), pixels, pngChunk('IEND', new Uint8Array()));
+    const result = cleanSelected(original, ['text']);
+    expect(result.cleaned).toEqual(concat(signature, exif, pixels, pngChunk('IEND', new Uint8Array())));
+    expect(result.removed.map(segment => segment.kind)).toEqual(['tEXt']);
+  });
+  it('updates WebP flags only for removed groups and repairs RIFF length', () => {
+    const vp8x = webpChunk('VP8X', new Uint8Array([12,0,0,0,0,0,0,0,0,0]));
+    const pixels = webpChunk('VP8 ', new Uint8Array([1,2,3,4]));
+    const xmp = webpChunk('XMP ', ascii('Author'));
+    const result = cleanSelected(riff(vp8x, pixels, webpChunk('EXIF', ascii('GPS')), xmp), ['exif']);
+    expect(result.cleaned[20]).toBe(4);
+    expect(new DataView(result.cleaned.buffer).getUint32(4, true)).toBe(result.cleaned.length - 8);
+    expect(result.cleaned.slice(30)).toEqual(concat(pixels, xmp));
+  });
+  it('preserves provenance unless selected, and matches the original library for all groups', () => {
+    const original = concat(new Uint8Array([255,216]), jpegSegment(235, ascii('JPjumbc2pa')), new Uint8Array([255,218,0,2,10,20,30,255,217]));
+    expect(cleanSelected(original, ['text']).cleaned).toEqual(original);
+    expect(cleanSelected(original, ['exif','text','provenance'])).toEqual(inspectImage(original).result);
+  });
+  it('shows actual device, date, authorship and valid coordinates without inventing missing fields', () => {
+    expect(readableFacts({ Make: 'Apple', Model: 'iPhone 14', DateTimeOriginal: '2025:03:12 10:00:00', Artist: 'Ana', latitude: -23.55, longitude: -46.63 })).toEqual([
+      { label: 'Câmera ou celular', value: 'Apple iPhone 14' },
+      { label: 'Data registrada', value: '2025:03:12 10:00:00' },
+      { label: 'Localização GPS', value: '-23.550000, -46.630000' },
+      { label: 'Autoria', value: 'Ana' },
+    ]);
+    expect(readableFacts(undefined)).toEqual([]);
+    expect(readableFacts({ latitude: NaN, longitude: 200 })).toEqual([]);
   });
 });
