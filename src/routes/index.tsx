@@ -31,9 +31,26 @@ function Index() {
   const [details, setDetails] = useState<ImageEntry | null>(null);
   const [archive, setArchive] = useState<Blob | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark' | 'auto'>('auto');
   const input = useRef<HTMLInputElement>(null);
   const previews = useRef(new Set<string>());
-  useEffect(() => { setHydrated(true); return () => { for (const url of previews.current) URL.revokeObjectURL(url); }; }, []);
+  useEffect(() => {
+    setHydrated(true);
+    const saved = window.localStorage.getItem('imagem-limpa-theme');
+    const selected = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto';
+    setTheme(selected);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => document.documentElement.classList.toggle('dark', selected === 'dark' || (selected === 'auto' && media.matches));
+    apply();
+    const onChange = () => { if (selected === 'auto') apply(); };
+    media.addEventListener('change', onChange);
+    return () => { media.removeEventListener('change', onChange); for (const url of previews.current) URL.revokeObjectURL(url); };
+  }, []);
+  function changeTheme(next: 'light' | 'dark' | 'auto') {
+    setTheme(next);
+    window.localStorage.setItem('imagem-limpa-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark' || (next === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches));
+  }
   const successful = entries.filter(entry => entry.cleaned && entry.result);
   const pending = entries.filter(entry => !entry.cleaned && entry.result);
   const removedCount = successful.reduce((total, entry) => total + (entry.result?.removed.length ?? 0), 0);
@@ -103,7 +120,7 @@ function Index() {
     <header className="site-header">
       <a href="#" className="brand" aria-label="Pixel Foundry, by Source Foundry"><span className="brand-symbol"><ScanLine size={24} strokeWidth={2.2} /></span><span>pixel<span className="brand-light">foundry</span><span className="brand-dot">.</span></span></a>
       <nav aria-label="Navegação principal"><a className="nav-active" href="#ferramenta">Ferramenta</a><a href="#seguranca">Segurança</a><a href="#como-funciona">Como funciona</a><button onClick={() => setPrivacy(true)}>Privacidade <ArrowRight size={14}/></button></nav>
-      <span className="header-status"><span className="status-dot"/> 100% no seu navegador</span>
+      <div className="header-tools"><label className="theme-control"><span>Tema</span><select aria-label="Tema de cores" value={theme} onChange={event => changeTheme(event.target.value as 'light' | 'dark' | 'auto')}><option value="light">Claro</option><option value="dark">Escuro</option><option value="auto">Automático</option></select></label><span className="header-status"><span className="status-dot"/> 100% no seu navegador</span></div>
     </header>
     <main>
       <section className="intro">
