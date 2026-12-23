@@ -32,6 +32,7 @@ function Index() {
   const [archive, setArchive] = useState<Blob | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark' | 'auto'>('auto');
+  const themeRef = useRef<'light' | 'dark' | 'auto'>('auto');
   const input = useRef<HTMLInputElement>(null);
   const previews = useRef(new Set<string>());
   useEffect(() => {
@@ -39,15 +40,17 @@ function Index() {
     const saved = window.localStorage.getItem('imagem-limpa-theme');
     const selected = saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto';
     setTheme(selected);
+    themeRef.current = selected;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => document.documentElement.classList.toggle('dark', selected === 'dark' || (selected === 'auto' && media.matches));
     apply();
-    const onChange = () => { if (selected === 'auto') apply(); };
+    const onChange = () => { if (themeRef.current === 'auto') document.documentElement.classList.toggle('dark', media.matches); };
     media.addEventListener('change', onChange);
     return () => { media.removeEventListener('change', onChange); for (const url of previews.current) URL.revokeObjectURL(url); };
   }, []);
   function changeTheme(next: 'light' | 'dark' | 'auto') {
     setTheme(next);
+    themeRef.current = next;
     window.localStorage.setItem('imagem-limpa-theme', next);
     document.documentElement.classList.toggle('dark', next === 'dark' || (next === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches));
   }
