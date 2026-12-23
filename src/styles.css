@@ -1,7 +1,6 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-@custom-variant dark (&:is(.dark *));
 @theme inline {
   --font-sans: 'Manrope', sans-serif;
   --color-background: var(--background); --color-foreground: var(--foreground);
@@ -499,83 +498,6 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
 }
 
 
-/* Azul-noite: navy neutral, crisp blue accents and clear surface separation. */
-.dark {
-  color-scheme: dark;
-  --background: #0d1420;
-  --card: #151f2e;
-  --foreground: #f2f5fa;
-  --muted-foreground: #aab6c8;
-  --border: #29384b;
-  --accent: #7ca6ff;
-  --accent-surface: #1a2b45;
-  --highlight: #243a5b;
-  --accent-hover: #a2beff;
-  --surface-soft: #111c2b;
-  --surface-muted: #1b293a;
-  --border-strong: #405673;
-  --border-subtle: #223146;
-  --text-secondary: #c0cada;
-  --text-tertiary: #aab6c8;
-  --brand-surface: #1a2b45;
-  --brand-foreground: #91b3ff;
-  --dropzone-surface: #111c2b;
-  --dropzone-drag: #1a2b45;
-  --dropzone-dot: #2b3b50;
-  --accent-pressed: #3978ee;
-  --accent-pressed-hover: #4d89f7;
-  --primary: #3978ee;
-  --primary-foreground: #ffffff;
-  --secondary: #1b293a;
-  --mint-dark: #91b3ff;
-  --mint-surface: #172a45;
-  --lime: #29456c;
-  --destructive: #ff8585;
-  --shadow: rgb(0 0 0 / 28%);
-}
-.dark body { background: var(--background); color: var(--foreground); }
-.dark .tool-card,
-.dark .privacy-card,
-.dark .steps-grid > div,
-.dark .batch-summary,
-.dark [role="dialog"] {
-  background-color: var(--card);
-  border-color: var(--border);
-  color: var(--foreground);
-}
-.dark .dropzone {
-  background-color: var(--surface-soft);
-  background-image: radial-gradient(#2b3b50 .7px, transparent .7px);
-  border-color: var(--border-strong);
-}
-.dark .button-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-.dark .button-secondary,
-.dark .theme-control select { background: var(--surface-muted); color: var(--foreground); border-color: var(--border-strong); }
-.dark .site-header nav a,
-.dark .site-header nav button,
-.dark footer > span { color: var(--muted-foreground); }
-.dark .site-header nav .nav-active,
-.dark .brand,
-.dark .footer-brand { color: var(--foreground); }
-.dark .privacy-card h2,
-.dark .card-heading h2,
-.dark .section-heading h2,
-.dark .faq-section h2 { color: var(--foreground); }
-.dark .file-row,
-.dark .clean-options,
-.dark .metadata-table,
-.dark .photo-facts,
-.dark .faq-list [data-state] { border-color: var(--border); }
-.dark .file-row strong,
-.dark .clean-options strong,
-.dark .batch-summary strong,
-.dark .photo-facts strong { color: var(--foreground); }
-.dark .file-row span,
-.dark .clean-options small,
-.dark .clean-options p,
-.dark .privacy-card > p,
-.dark .faq-list div[data-state],
-.dark .photo-facts > div > span { color: var(--text-secondary); }
 
 
 /* AI image enhancement tool */
@@ -761,12 +683,6 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
 @media (max-width: 420px) {
   .action-buttons { grid-template-columns: 1fr; }
 }
-@media (prefers-color-scheme: dark) {
-  .enhance-inline { background: var(--card); }
-  .enhance-action { background: var(--surface-muted); border-color: var(--border-strong); }
-  .enhance-action:hover:not(:disabled) { background: var(--highlight); }
-}
-
 
 /* Local image editor */
 .editor-section { padding: 52px 0 20px; border-bottom: 1px solid var(--border); }
@@ -866,18 +782,6 @@ h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size
 @media (max-width:1050px) { .workspace { grid-template-columns: minmax(0,1fr); } .intro { padding-top: 35px; } .privacy-card { padding: 26px; } }
 @media (max-width:760px) { .intro { padding-top: 30px; } h1 { font-size: clamp(44px,12vw,60px); letter-spacing: -2px; } .intro-benefits { gap: 12px; font-size: 10px; } .clean-options { margin-left: 18px; margin-right: 18px; } .removed-mark { display: flex; max-width: 105px; } .action-buttons { grid-template-columns: 1fr; } .simple-footer { flex-wrap: wrap; gap: 15px; } .simple-footer>span { display: block; } .batch-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
-/* Theme control and dark-mode surfaces. */
-.header-tools { display:flex; align-items:center; gap:18px; }
-.theme-control { display:flex; align-items:center; gap:7px; color:var(--muted-foreground); font-size:11px; }
-.theme-control select { min-height:34px; padding:6px 27px 6px 9px; border:1px solid var(--border); border-radius:4px; background:var(--card); color:var(--foreground); font:inherit; }
-.dark .site-header, .dark .site-footer { border-color:var(--border); }
-.dark .tool-card, .dark .privacy-card, .dark .file-row, .dark .batch-summary, .dark .clean-options, .dark .faq-list, .dark .security-section { color:var(--foreground); }
-.dark .dropzone, .dark .file-list, .dark .metadata-table, .dark .photo-facts { background:var(--surface-soft); border-color:var(--border); }
-.dark .file-row strong, .dark .clean-options strong, .dark .privacy-card strong, .dark .batch-summary strong { color:var(--foreground); }
-.dark .file-row span, .dark .clean-options small, .dark .privacy-card small, .dark .batch-summary span { color:var(--text-secondary); }
-@media (max-width:760px) { .header-tools { gap:8px; } .theme-control span { display:none; } .header-status { display:none; } }
-
-
 /* Typography alignment: match the editorial headings used in the lower sections. */
 .card-heading h2,
 .privacy-card h2,
@@ -941,17 +845,7 @@ h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size
   }
   .site-header .brand-symbol { flex: 0 0 30px; width: 30px; height: 30px; }
   .site-header nav { display: none; }
-  .header-tools { flex: 0 0 auto; min-width: 0; gap: 0; }
-  .theme-control { gap: 0; }
-  .theme-control > span, .header-status { display: none; }
-  .theme-control select {
-    box-sizing: border-box;
-    width: 100px;
-    max-width: 28vw;
-    min-height: 34px;
-    padding: 5px 6px;
-    font-size: 11px;
-  }
+  .header-status { display: none; }
   main { width: auto; min-width: 0; margin-left: 16px; margin-right: 16px; }
   .intro { min-width: 0; }
   .intro h1 { font-size: clamp(42px, 11.5vw, 54px); line-height: 1.02; letter-spacing: -2px; overflow-wrap: normal; }
@@ -964,7 +858,6 @@ h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size
   .site-header { margin-left: 12px; margin-right: 12px; }
   .site-header .brand { font-size: 17px; }
   .site-header .brand-symbol { flex-basis: 27px; width: 27px; height: 27px; }
-  .theme-control select { width: 88px; max-width: 27vw; }
   main { margin-left: 12px; margin-right: 12px; }
   .intro h1 { font-size: 42px; }
 }
