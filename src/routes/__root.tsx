@@ -108,7 +108,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('imagem-limpa-theme');document.documentElement.classList.toggle('dark',t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));}catch(e){if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('imagem-limpa-theme');document.documentElement.classList.toggle('dark',t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='reload'&&location.hash){history.replaceState(null,'',location.pathname+location.search);window.scrollTo(0,0);}}catch(e){}" }} />
         <HeadContent />
       </head>
       <body>
