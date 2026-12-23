@@ -500,8 +500,7 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
 
 
 /* Azul-noite: a single palette, shared by every surface. */
-@media (prefers-color-scheme: dark) {
-  :root {
+.dark {
     color-scheme: dark;
     --background: oklch(.195 .027 265);
     --card: oklch(.235 .031 265);
@@ -533,7 +532,6 @@ footer { margin-left: 7.2%; margin-right: 7.2%; }
     --lime: var(--highlight);
     --destructive: oklch(.78 .13 25);
     --shadow: oklch(.1 .02 265 / .2);
-  }
 }
 
 /* AI image enhancement tool */
@@ -823,3 +821,14 @@ h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size
 .simple-footer .brand { gap: 0; }
 @media (max-width:1050px) { .workspace { grid-template-columns: minmax(0,1fr); } .intro { padding-top: 35px; } .privacy-card { padding: 26px; } }
 @media (max-width:760px) { .intro { padding-top: 30px; } h1 { font-size: clamp(44px,12vw,60px); letter-spacing: -2px; } .intro-benefits { gap: 12px; font-size: 10px; } .clean-options { margin-left: 18px; margin-right: 18px; } .removed-mark { display: flex; max-width: 105px; } .action-buttons { grid-template-columns: 1fr; } .simple-footer { flex-wrap: wrap; gap: 15px; } .simple-footer>span { display: block; } .batch-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Theme control and dark-mode surfaces. */
+.header-tools { display:flex; align-items:center; gap:18px; }
+.theme-control { display:flex; align-items:center; gap:7px; color:var(--muted-foreground); font-size:11px; }
+.theme-control select { min-height:34px; padding:6px 27px 6px 9px; border:1px solid var(--border); border-radius:4px; background:var(--card); color:var(--foreground); font:inherit; }
+.dark .site-header, .dark .site-footer { border-color:var(--border); }
+.dark .tool-card, .dark .privacy-card, .dark .file-row, .dark .batch-summary, .dark .clean-options, .dark .faq-list, .dark .security-section { color:var(--foreground); }
+.dark .dropzone, .dark .file-list, .dark .metadata-table, .dark .photo-facts { background:var(--surface-soft); border-color:var(--border); }
+.dark .file-row strong, .dark .clean-options strong, .dark .privacy-card strong, .dark .batch-summary strong { color:var(--foreground); }
+.dark .file-row span, .dark .clean-options small, .dark .privacy-card small, .dark .batch-summary span { color:var(--text-secondary); }
+@media (max-width:760px) { .header-tools { gap:8px; } .theme-control span { display:none; } .header-status { display:none; } }
